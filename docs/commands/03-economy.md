@@ -23,4 +23,8 @@ Die Währung wird als **SeelenSplitter (SES)** angezeigt.
 | `#top` | SES-Rangliste anzeigen | Rangliste der Top 10 | Zeigt registrierte Nutzer nach SES-Guthaben; Alias: `#leaderboard`. |
 | `#interest` | Fällige Zinsen auszahlen | Textbestätigung oder Hinweis auf fehlende Fälligkeit | Zahlt fällige Anlagen einschließlich Zinsen aus. Kein Argument. |
 | `#deposit <Betrag> [Tage]` | SES sicher anlegen | Textbestätigung | Betrag 10–100000 SES, Laufzeit 1–30 Tage; Standardlaufzeit 7 Tage. Gesamtlimit der Anlagen: 500000 SES. |
-| `#economy` | Economy-Übersicht anzeigen | Kompakte Textübersicht | Zeigt Guthaben, Anzahl Anlagen und Items. Kein Argument. |
+| `#economy` | Economy-Übersicht anzeigen | Kompakte Textübersicht | Zeigt Guthaben, Anlagen, Aktienbestand, Goblin-Dorf-Ertrag und Items. Kein Argument. |
+| `#aktien [buy\|sell <Symbol> <Menge>]` | Fiktive Aktienkurse und eigenes Portfolio anzeigen oder handeln | Kursliste aller 12 Aktien, danach Portfolio und Kauf-/Verkaufsnutzung | Nur virtuelle SES. Kurse bewegen sich höchstens einmal pro Stunde und bleiben in einem begrenzten Bereich. Symbole mit `#aktie` anzeigen; Kauf/Verkauf benötigt Symbol und ganzzahlige Stückzahl. |
+| `#aktie <Symbol>` | Einzelnen fiktiven Aktienkurs und eigenen Bestand anzeigen | Kurs- und Positionsübersicht | Symbol angeben, z. B. `GEM`; alle 12 Symbole zeigt `#aktien`. |
+| `#goblindorf [upgrade\|abholen]` | Passiven Goblin-Dorf-Ertrag anzeigen, verbessern oder abholen | Dorfstufe, SES pro Stunde und abholbarer Ertrag | Ohne Argument Status. `upgrade` erhöht die Stufe bis 10; Kosten steigen je Stufe. `abholen` zahlt den Ertrag aus. |
+| `#abholen` | Goblin-Ertrag aus den Höhlen abholen | SES-Auszahlung und verbleibender Zeitrest | Zahlt den seit der letzten Abholung aufgelaufenen Dorf-Ertrag aus; doppelte Abholung zahlt nicht erneut aus. |

@@ -240,16 +240,17 @@ function messageTimestampMs(message) {
   return timestamp < 1e12 ? timestamp * 1000 : timestamp;
 }
 
-function logIncomingMessage(message) {
+function logIncomingMessage(message, prefix = '#') {
   const chatJid = String(message?.key?.remoteJid || '');
   if (!chatJid) return;
+  const rawText = messageText(message).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
+  if (!rawText.trimStart().startsWith(prefix)) return false;
   const isGroup = chatJid.endsWith('@g.us');
   const senderJid = isGroup
     ? (message.key.participantAlt || message.key.participant)
     : (message.key.remoteJidAlt || chatJid);
   const sender = normalizedJid(senderJid) || 'unbekannt';
   const chat = isGroup ? normalizedJid(chatJid) : 'Privatchat';
-  const rawText = messageText(message).replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim();
   const content = unwrapMessage(message?.message);
   const messageType = Object.keys(content).find((key) => key.endsWith('Message')) || 'Nachricht';
   const preview = rawText
@@ -266,6 +267,7 @@ function logIncomingMessage(message) {
     + (isGroup ? ` \x1b[90m@ ${chat}\x1b[0m` : ''),
   );
   console.log(`  \x1b[37m${preview}\x1b[0m`);
+  return true;
 }
 
 async function enforceGroupSlowmode({
@@ -416,7 +418,14 @@ async function dispatchMessage({
 
   const prefix = data.settings.prefix || config.prefix;
   const text = messageText(message);
-  if (await enforceGroupSlowmode({
+  const isBotMuted = isGroup && data.botMutedGroups?.[message.key.remoteJid];
+  if (isBotMuted) {
+    const mutedCommand = commandFromText(text, prefix);
+    const mutedCommandName = mutedCommand
+      ? (data.aliases[mutedCommand.name] || mutedCommand.name)
+      : '';
+    if (mutedCommandName !== 'unkill') return false;
+  } else if (await enforceGroupSlowmode({
     sock, message, data, sender, isOwner, prefix, text, saveData, logger,
   })) return true;
   if (!String(text).trimStart().startsWith(prefix)) return false;
@@ -509,6 +518,8 @@ async function dispatchMessage({
     prefix,
     ownerNumber: config.ownerNumber,
     ownerNumbers: config.ownerNumbers,
+    botNumber: config.botNumber,
+    botNumbers: config.botNumbers || [config.botNumber],
     sessionId: config.sessionId,
     sessionName: config.sessionName,
     designId: config.designId,
@@ -577,7 +588,7 @@ async function startBot(config = loadConfig()) {
       if (type !== 'notify') return;
       for (const message of messages) {
         try {
-          logIncomingMessage(message);
+          logIncomingMessage(message, store.data.settings.prefix || config.prefix);
           await dispatchMessage({
             sock,
             message,
@@ -678,6 +689,7 @@ module.exports = {
   resetBotAuth,
   interactiveButtonId,
   messageText,
+  logIncomingMessage,
   messageTimestampMs,
   normalizedJid,
   resolveSenderNumber,

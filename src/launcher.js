@@ -33,6 +33,10 @@ function finishIfStopped() {
 function startProcess(instance, session, sessions) {
   if (stopping) return;
   const childEnvironment = { ...process.env, VIOLETTE_LAUNCHER: '1' };
+  childEnvironment.VIOLETTE_BOT_NUMBERS = sessions
+    .filter((candidate) => !candidate.error && candidate.botNumber)
+    .map((candidate) => candidate.botNumber)
+    .join(',');
   if (instance) {
     Object.assign(childEnvironment, {
       OWNER_NUMBER: instance.ownerNumber,

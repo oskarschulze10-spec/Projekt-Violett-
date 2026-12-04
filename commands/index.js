@@ -249,6 +249,8 @@ const MENU_CATEGORIES = {
     title: '💎 ECONOMY',
     commands: [
       ['daily'], ['weekly'], ['work'], ['shop'], ['buy <item>'], ['inventory'],
+      ['aktien [buy|sell <Symbol> <Menge>]'], ['aktie <Symbol>'],
+      ['goblindorf [upgrade|abholen]'], ['abholen'],
       ['überweisung @user <amount>'], ['bankkonto [bank]'], ['bankeinzahlung <amount>'],
       ['bankauszahlung <amount>'], ['banktransfer @user <amount>'], ['top'],
       ['interest'], ['deposit <amount> [days]'], ['economy'],

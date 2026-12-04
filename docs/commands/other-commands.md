@@ -24,6 +24,8 @@ an den Handlern und deren Validierung ausgerichtet.
 | `#nuke` | Gruppe umbenennen und leeren | — | In der Gruppe als Owner und WhatsApp-Gruppenadmin ausführen. Benennt die Gruppe um und entfernt andere Mitglieder außer Owner/Bot. |
 | `#ignorebot add\|remove\|list` | Einen Bot per Antwort filtern | — | `list` zeigt die Filterliste; für `add` oder `remove` den Bot erwähnen oder direkt auf seine Nachricht antworten. |
 | `#groupignore on\|off\|status` | Bot in einer Gruppe aus- oder einschalten (nur Owner) | `#gi` | Nur in einer Gruppe. `on` schaltet den Bot dort aus, `off` wieder ein; ohne Argument oder mit `status` wird der Status angezeigt. |
+| `#kill @Bot` | Diesen Bot in der aktuellen Gruppe stummschalten | — | Nur Owner und Team. Genau einen Bot per WhatsApp-Erwähnung markieren; wirkt nur für diese Bot-Instanz und diese Gruppe. |
+| `#unkill @Bot` | Diesen Bot in der aktuellen Gruppe wieder aktivieren | — | Nur Owner und Team. Den Bot per WhatsApp-Erwähnung markieren; hebt nur die gruppenbezogene Stummschaltung dieser Instanz auf. |
 | `#say <Text>` | Text wiederholen | — | Gibt den angegebenen Text zurück. |
 | `#welcome @user <Name>` | Account für einen Nutzer direkt einrichten (nur Owner) | — | Ziel erwähnen und Anzeigenamen angeben. |
 | `#vip set <Tage> [@Nutzer]` | VIP für sich oder einen Nutzer vergeben (nur Mods) | — | 1–365 Tage. Ziel erwähnen, auf dessen Nachricht antworten oder Ziel weglassen, um sich selbst VIP zu geben. |

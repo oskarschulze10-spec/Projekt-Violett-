@@ -76,6 +76,47 @@ module.exports = (runtime) => {
 
   return [
   {
+    order: 46287,
+    register() {
+      for (const [commandName, muted] of [['kill', true], ['unkill', false]]) {
+        const action = muted ? 'stummschalten' : 'wieder aktivieren';
+        register([commandName], `Diesen Bot in der Gruppe ${action} (Team/Owner)`, async (ctx) => {
+          if (!ctx.isGroup) return ctx.reply(`Dieser Befehl funktioniert nur in einer Gruppe.\nNutzung: ${commandPrefix(ctx)}${commandName} @Bot`);
+
+          const mentions = ctx.message.message?.extendedTextMessage?.contextInfo?.mentionedJid || [];
+          if (mentions.length !== 1) {
+            return ctx.reply(`Erwähne genau einen Bot mit einer WhatsApp-Erwähnung.\nNutzung: ${commandPrefix(ctx)}${commandName} @Bot`);
+          }
+
+          const targetJid = mentions[0];
+          const targetNumber = await resolvePhoneNumber(ctx, targetJid);
+          const currentBotNumber = ctx.normalizeJid(ctx.botNumber || ctx.sock.user?.id);
+          const currentSocketNumber = ctx.normalizeJid(ctx.sock.user?.id);
+          if (targetNumber !== currentBotNumber && targetNumber !== currentSocketNumber) {
+            if ((ctx.botNumbers || []).includes(targetNumber)) return false;
+            if (currentBotNumber !== (ctx.botNumbers || [currentBotNumber])[0]) return false;
+            return ctx.reply('Das Ziel ist kein erreichbarer Bot dieser Instanz. Erwähne den Bot in dieser Gruppe per WhatsApp-Erwähnung.');
+          }
+          if (!requireRole(ctx, 'support')) return ctx.reply('Nur Teammitglieder und Owner dürfen diesen Befehl verwenden.');
+
+          ctx.data.botMutedGroups ||= {};
+          const alreadySet = Boolean(ctx.data.botMutedGroups[ctx.jid]);
+          if (alreadySet === muted) {
+            return ctx.reply(muted
+              ? '🔕 Dieser Bot ist in dieser Gruppe bereits stummgeschaltet.'
+              : '✅ Dieser Bot ist in dieser Gruppe bereits aktiv.');
+          }
+          if (muted) ctx.data.botMutedGroups[ctx.jid] = true;
+          else delete ctx.data.botMutedGroups[ctx.jid];
+          ctx.saveData();
+          await ctx.reply(muted
+            ? '🔕 Dieser Bot wurde nur in dieser Gruppe stummgeschaltet. Andere Chats bleiben aktiv.'
+            : '✅ Dieser Bot ist in dieser Gruppe wieder aktiv.');
+        }, { allowUnregistered: true, allowPrivate: true });
+      }
+    },
+  },
+  {
     order: 46288,
     register() {
       register(['ignorebot'], 'Einen Bot per Antwort filtern (Owner/Mods)', async (ctx) => {
@@ -254,7 +295,7 @@ module.exports = (runtime) => {
     order: 108786,
     register() {
       register(['teamhelp'], 'Teamhilfe anzeigen', async (ctx) => {
-        await ctx.reply(`👥 Teamhilfe\n${commandPrefix(ctx)}teamlist · Team anzeigen\n${commandPrefix(ctx)}modinfo [@Nutzer] · Rolle prüfen\n${commandPrefix(ctx)}suggest <Idee> · Befehlsidee einreichen\n${commandPrefix(ctx)}warn, ${commandPrefix(ctx)}mute, ${commandPrefix(ctx)}lock · Gruppenmoderation`);
+        await ctx.reply(`👥 Teamhilfe\n${commandPrefix(ctx)}teamlist · Team anzeigen\n${commandPrefix(ctx)}modinfo [@Nutzer] · Rolle prüfen\n${commandPrefix(ctx)}kill @Bot / ${commandPrefix(ctx)}unkill @Bot · Diesen Bot nur in der Gruppe stummschalten/aktivieren\n${commandPrefix(ctx)}suggest <Idee> · Befehlsidee einreichen\n${commandPrefix(ctx)}warn, ${commandPrefix(ctx)}mute, ${commandPrefix(ctx)}lock · Gruppenmoderation`);
       });
     },
   },

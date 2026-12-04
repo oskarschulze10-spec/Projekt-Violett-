@@ -52,6 +52,12 @@ function loadConfig(environment = process.env) {
     menuImagePath: environment.VIOLETTE_MENU_IMAGE_PATH
       ? path.resolve(environment.VIOLETTE_MENU_IMAGE_PATH)
       : undefined,
+    botNumbers: [...new Set(
+      String(environment.VIOLETTE_BOT_NUMBERS || botNumber)
+        .split(',')
+        .map((number) => number.replace(/\D/g, ''))
+        .filter((number) => /^\d{7,15}$/.test(number)),
+    )],
   };
 }
 

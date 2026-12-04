@@ -21,6 +21,7 @@ const DEFAULT_DATA = {
   blockedPrivateChats: [],
   ignoredBots: [],
   groupIgnore: {},
+  botMutedGroups: {},
   spicyGroups: {},
   aliases: {},
   userTodos: {},

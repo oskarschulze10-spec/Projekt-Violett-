@@ -10,6 +10,7 @@ const {
   resetBotAuth,
   interactiveButtonId,
   messageText,
+  logIncomingMessage,
   normalizedJid,
   resolveSenderNumber,
   resolveSenderLid,
@@ -195,6 +196,23 @@ async function run() {
       },
     },
   }), '#ping');
+  const loggedMessages = [];
+  const originalConsoleLog = console.log;
+  console.log = (...values) => loggedMessages.push(values.join(' '));
+  try {
+    assert.strictEqual(logIncomingMessage({
+      key: { remoteJid: 'group@g.us', participant: 'member@s.whatsapp.net' },
+      message: { conversation: 'ordinary chat message' },
+    }, '!'), false);
+    assert.strictEqual(loggedMessages.length, 0);
+    assert.strictEqual(logIncomingMessage({
+      key: { remoteJid: 'group@g.us', participant: 'member@s.whatsapp.net' },
+      message: { conversation: '!ping' },
+    }, '!'), true);
+    assert.match(loggedMessages.join('\n'), /!ping/);
+  } finally {
+    console.log = originalConsoleLog;
+  }
 
   const data = structuredClone(DEFAULT_DATA);
   const sent = [];
@@ -271,18 +289,113 @@ async function run() {
 
   const registeredNumber = '491700000002';
   const registrationGroup = '120363400000000000@g.us';
-  const sendGroupCommand = (text) => dispatchMessage({
+  const sendGroupCommand = (text, options = {}) => dispatchMessage({
     ...common,
+    ...options.runtime,
     message: {
       key: {
-        remoteJid: registrationGroup,
-        participant: '123456789:3@lid',
-        participantAlt: `${registeredNumber}@s.whatsapp.net`,
+        remoteJid: options.group || registrationGroup,
+        participant: options.sender && options.sender !== registeredNumber
+          ? `${options.sender}@s.whatsapp.net`
+          : '123456789:3@lid',
+        participantAlt: `${options.sender || registeredNumber}@s.whatsapp.net`,
         fromMe: false,
       },
-      message: { conversation: text },
+      message: {
+        conversation: text,
+        ...(options.mentionedJid ? {
+          extendedTextMessage: {
+            text,
+            contextInfo: { mentionedJid: [options.mentionedJid] },
+          },
+        } : {}),
+      },
     },
   });
+
+  const muteStoreDirectory = fs.mkdtempSync(path.join(os.tmpdir(), 'violette-mute-test-'));
+  try {
+    const muteStore = createDataStore(path.join(muteStoreDirectory, 'data', 'session-one.json'));
+    const ownBotMention = `${config.botNumber}@s.whatsapp.net`;
+    const unauthorizedResult = await sendGroupCommand(`#kill @Bot`, {
+      sender: registeredNumber,
+      mentionedJid: ownBotMention,
+      runtime: { data: muteStore.data, saveData: muteStore.saveData },
+    });
+    assert.strictEqual(unauthorizedResult, true);
+    assert.match(sent[sent.length - 1].content.text, /Nur Teammitglieder und Owner/);
+    assert.strictEqual(muteStore.data.botMutedGroups[registrationGroup], undefined);
+    await dispatchMessage({
+      ...common,
+      data: muteStore.data,
+      saveData: muteStore.saveData,
+      message: {
+        key: { remoteJid: `${registeredNumber}@s.whatsapp.net`, fromMe: false },
+        message: { conversation: '#kill @Bot' },
+      },
+    });
+    assert.match(sent[sent.length - 1].content.text, /funktioniert nur in einer Gruppe/);
+    await sendGroupCommand('#kill @Bot', {
+      sender: config.ownerNumber,
+      mentionedJid: 'unknown-target@s.whatsapp.net',
+      runtime: { data: muteStore.data, saveData: muteStore.saveData },
+    });
+    assert.match(sent[sent.length - 1].content.text, /kein erreichbarer Bot/);
+
+    muteStore.data.support.push(registeredNumber);
+    await sendGroupCommand('#kill @Bot', {
+      sender: registeredNumber,
+      mentionedJid: ownBotMention,
+      runtime: { data: muteStore.data, saveData: muteStore.saveData },
+    });
+    assert.strictEqual(muteStore.data.botMutedGroups[registrationGroup], true);
+    const reloadedMuteStore = createDataStore(path.join(muteStoreDirectory, 'data', 'session-one.json'));
+    assert.strictEqual(reloadedMuteStore.data.botMutedGroups[registrationGroup], true);
+    const mutedResponseCount = sent.length;
+    assert.strictEqual(await sendGroupCommand('#ping', {
+      sender: config.ownerNumber,
+      runtime: { data: reloadedMuteStore.data, saveData: reloadedMuteStore.saveData },
+    }), false);
+    assert.strictEqual(sent.length, mutedResponseCount);
+    await sendGroupCommand('#unkill @Bot', {
+      sender: config.ownerNumber,
+      mentionedJid: ownBotMention,
+      runtime: { data: reloadedMuteStore.data, saveData: reloadedMuteStore.saveData },
+    });
+    assert.strictEqual(reloadedMuteStore.data.botMutedGroups[registrationGroup], undefined);
+
+    const otherBotSock = { ...sock, user: { id: '491701234569@s.whatsapp.net' } };
+    const otherBotRuntime = {
+      data: reloadedMuteStore.data,
+      saveData: reloadedMuteStore.saveData,
+      sock: otherBotSock,
+      config: {
+        ...config,
+        botNumber: '491701234569',
+        botNumbers: [config.botNumber, '491701234569'],
+      },
+    };
+    const beforeOtherBotTarget = sent.length;
+    assert.strictEqual(await sendGroupCommand('#kill @Bot', {
+      sender: config.ownerNumber,
+      mentionedJid: ownBotMention,
+      runtime: otherBotRuntime,
+    }), true);
+    assert.strictEqual(sent.length, beforeOtherBotTarget);
+    assert.strictEqual(reloadedMuteStore.data.botMutedGroups[registrationGroup], undefined);
+
+    muteStore.data.support = [registeredNumber];
+    await sendGroupCommand('#kill @Bot', {
+      sender: registeredNumber,
+      group: 'another-group@g.us',
+      mentionedJid: ownBotMention,
+      runtime: { data: muteStore.data, saveData: muteStore.saveData },
+    });
+    assert.strictEqual(muteStore.data.botMutedGroups['another-group@g.us'], true);
+    assert.strictEqual(muteStore.data.botMutedGroups[registrationGroup], true);
+  } finally {
+    fs.rmSync(muteStoreDirectory, { recursive: true, force: true });
+  }
   const privateMessageCount = sent.length;
   assert.strictEqual(await dispatchMessage({
     ...common,
