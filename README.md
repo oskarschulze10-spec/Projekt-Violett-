@@ -44,13 +44,25 @@ For two or more bot accounts, copy `sessions/instances.example.json` to
 `.env`. The local instance file is Git-ignored. Each entry must use its own
 `authDirectory` and `dataFile`; the launcher rejects overlapping auth paths,
 shared data files, and duplicate bot numbers before starting any WhatsApp
-connection. `npm start` starts the configured instances in parallel. If
+connection. `npm start` starts the configured instances in parallel and shows
+a colored terminal dashboard for every configured session. It displays the
+design season, `Session NNN` label, full bot number, and `starting`, `online`,
+`reconnecting`, `offline`, or `error` state. `online` is shown only after
+WhatsApp reports an open connection. A misconfigured session shows its error
+while other valid instances continue starting. If the manifest itself cannot
+be read, the dashboard shows a configuration error. If
 `sessions/instances.json` is absent, the legacy single-instance variables
 above continue to work.
 
 Each instance selects a `designId` from `sessions/designs/<designId>.json`.
 Design files contain the display name, season label, tagline, reply style, and
-optional banner path. Add a design file and banner under `commands/assets/` to
-create a different edition; assign its ID to any instance. Session name and
-season appear in the bot startup banner and menu. Never commit `sessions/instances.json`,
-phone numbers, or WhatsApp authentication folders.
+optional banner path. Presets `season-002` through `season-006` are included.
+Add a design file and banner under `commands/assets/` to create a different
+edition; assign its ID to any instance. The added presets are `season-004`
+Orbit, `season-005` Bloom, and `season-006` Eclipse. Session name and season
+appear in the terminal dashboard, startup banner, and menu. If a session is
+missing, verify it has an entry in the local `sessions/instances.json`; if it
+shows `ERROR`,
+use the displayed reason to check only that entry's environment-variable names
+and paths. Never commit `sessions/instances.json`, phone numbers, or WhatsApp
+authentication folders.

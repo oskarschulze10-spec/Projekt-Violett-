@@ -6,6 +6,17 @@ const path = require('path');
 const SESSION_ID_PATTERN = /^[a-z0-9][a-z0-9-]*$/;
 const DEFAULT_BANNER = path.join('commands', 'assets', 'bot-banner.png');
 
+function readJson(filePath, description) {
+  try {
+    return JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  } catch (error) {
+    if (error instanceof SyntaxError) {
+      throw new Error(`${description} enthält kein gültiges JSON.`);
+    }
+    throw error;
+  }
+}
+
 function resolveProjectPath(projectRoot, value, name) {
   if (typeof value !== 'string' || !value.trim() || path.isAbsolute(value)) {
     throw new Error(`${name} muss ein relativer Pfad innerhalb des Projekts sein.`);
@@ -24,7 +35,7 @@ function readDesign(projectRoot, designId) {
   }
 
   const designFile = path.join(projectRoot, 'sessions', 'designs', `${designId}.json`);
-  const design = JSON.parse(fs.readFileSync(designFile, 'utf8'));
+  const design = readJson(designFile, `Design "${designId}"`);
   if (!design.displayName || !design.season) {
     throw new Error(`Das Design "${designId}" benötigt displayName und season.`);
   }
@@ -68,78 +79,99 @@ function isWithin(parentPath, childPath) {
   return relative === '' || (!relative.startsWith(`..${path.sep}`) && relative !== '..' && !path.isAbsolute(relative));
 }
 
+function addValidationError(instance, message) {
+  instance.error = instance.error ? `${instance.error}; ${message}` : message;
+}
+
 function loadSessionDefinitions(options = {}) {
   const projectRoot = path.resolve(options.projectRoot || path.join(__dirname, '..'));
   const filePath = path.resolve(options.filePath || path.join(projectRoot, 'sessions', 'instances.json'));
   const environment = options.environment || process.env;
   if (!fs.existsSync(filePath)) return null;
 
-  const configuration = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+  const configuration = readJson(filePath, 'sessions/instances.json');
   if (!Array.isArray(configuration.instances) || configuration.instances.length === 0) {
     throw new Error('sessions/instances.json muss mindestens eine Instanz in "instances" enthalten.');
   }
 
-  const ids = new Set();
-  const botNumbers = new Set();
-  const authDirectories = [];
-  const dataFiles = [];
-  const instances = configuration.instances.map((item) => {
-    if (!item || typeof item.id !== 'string' || !SESSION_ID_PATTERN.test(item.id) || ids.has(item.id)) {
-      throw new Error('Jede Session benötigt eine eindeutige ID aus Kleinbuchstaben, Ziffern und Bindestrichen.');
-    }
-    ids.add(item.id);
-    if (!item.name || !item.authDirectory || !item.dataFile) {
-      throw new Error(`Session "${item.id}" benötigt name, authDirectory und dataFile.`);
-    }
-
-    const botNumber = getEnvNumber(environment, item.botNumberEnv, `Session "${item.id}"`);
-    const ownerNumber = getEnvNumber(environment, item.ownerNumberEnv, `Session "${item.id}"`);
-    if (botNumber === ownerNumber || botNumbers.has(botNumber)) {
-      throw new Error(`Session "${item.id}" benötigt eine eindeutige Bot-Nummer, die von der Owner-Nummer abweicht.`);
-    }
-    botNumbers.add(botNumber);
-    const extraOwners = item.ownerNumbersEnv && environment[item.ownerNumbersEnv]
-      ? String(environment[item.ownerNumbersEnv]).split(',').map((number) => {
-        const normalized = number.replace(/\D/g, '');
-        if (!/^\d{7,15}$/.test(normalized)) {
-          throw new Error(`Session "${item.id}" enthält eine ungültige zusätzliche Owner-Nummer.`);
-        }
-        return normalized;
-      })
-      : [];
-    const ownerNumbers = [...new Set([ownerNumber, botNumber, ...extraOwners])];
-    const authDirectory = resolveProjectPath(projectRoot, item.authDirectory, `authDirectory der Session "${item.id}"`);
-    const dataFile = resolveProjectPath(projectRoot, item.dataFile, `dataFile der Session "${item.id}"`);
-    const design = readDesign(projectRoot, item.designId);
-    authDirectories.push(authDirectory);
-    dataFiles.push(dataFile);
-
-    return {
-      id: item.id,
-      name: item.name,
-      botNumber,
-      ownerNumber,
-      ownerNumbers,
-      authDirectory,
-      dataFile,
-      design,
+  const ids = new Map();
+  const instances = configuration.instances.map((item, index) => {
+    const fallbackId = `session-${String(index + 1).padStart(3, '0')}`;
+    const instance = {
+      id: typeof item?.id === 'string' && SESSION_ID_PATTERN.test(item.id) ? item.id : fallbackId,
+      name: typeof item?.name === 'string' && item.name.trim() ? item.name : `Session ${index + 1}`,
+      botNumber: '',
+      error: '',
     };
+
+    try {
+      if (!item || typeof item.id !== 'string' || !SESSION_ID_PATTERN.test(item.id)) {
+        throw new Error('ID muss Kleinbuchstaben, Ziffern und Bindestriche enthalten.');
+      }
+      if (ids.has(item.id)) {
+        addValidationError(ids.get(item.id), 'Session-ID ist nicht eindeutig.');
+        throw new Error('Session-ID ist nicht eindeutig.');
+      }
+      ids.set(item.id, instance);
+      instance.design = readDesign(projectRoot, item.designId);
+      if (!item.name || !item.authDirectory || !item.dataFile) {
+        throw new Error('name, authDirectory und dataFile werden benötigt.');
+      }
+
+      instance.authDirectory = resolveProjectPath(projectRoot, item.authDirectory, `authDirectory der Session "${instance.id}"`);
+      instance.dataFile = resolveProjectPath(projectRoot, item.dataFile, `dataFile der Session "${instance.id}"`);
+      const botNumber = getEnvNumber(environment, item.botNumberEnv, `Session "${instance.id}"`);
+      instance.botNumber = botNumber;
+      const ownerNumber = getEnvNumber(environment, item.ownerNumberEnv, `Session "${instance.id}"`);
+      if (botNumber === ownerNumber) {
+        throw new Error('BOT_NUMBER muss sich von OWNER_NUMBER unterscheiden.');
+      }
+      const extraOwners = item.ownerNumbersEnv && environment[item.ownerNumbersEnv]
+        ? String(environment[item.ownerNumbersEnv]).split(',').map((number) => {
+          const normalized = number.replace(/\D/g, '');
+          if (!/^\d{7,15}$/.test(normalized)) {
+            throw new Error(`Session "${instance.id}" enthält eine ungültige zusätzliche Owner-Nummer.`);
+          }
+          return normalized;
+        })
+        : [];
+      const ownerNumbers = [...new Set([ownerNumber, botNumber, ...extraOwners])];
+      instance.ownerNumber = ownerNumber;
+      instance.ownerNumbers = ownerNumbers;
+    } catch (error) {
+      addValidationError(instance, error.message);
+    }
+
+    return instance;
   });
 
+  const configuredInstances = instances.filter((instance) => !instance.error);
   for (let left = 0; left < instances.length; left += 1) {
     for (let right = left + 1; right < instances.length; right += 1) {
-      if (isWithin(authDirectories[left], authDirectories[right]) || isWithin(authDirectories[right], authDirectories[left])) {
-        throw new Error('Jede Session muss einen eigenen, nicht überlappenden AUTH_DIRECTORY verwenden.');
+      const first = instances[left];
+      const second = instances[right];
+      if (first.authDirectory && second.authDirectory
+        && (isWithin(first.authDirectory, second.authDirectory) || isWithin(second.authDirectory, first.authDirectory))) {
+        addValidationError(first, 'AUTH_DIRECTORY überschneidet sich mit einer anderen Session.');
+        addValidationError(second, 'AUTH_DIRECTORY überschneidet sich mit einer anderen Session.');
       }
-      if (isWithin(dataFiles[left], dataFiles[right]) || isWithin(dataFiles[right], dataFiles[left])) {
-        throw new Error('Jede Session muss eine eigene, nicht überlappende DATA_FILE-Datei verwenden.');
+      if (first.dataFile && second.dataFile
+        && (isWithin(first.dataFile, second.dataFile) || isWithin(second.dataFile, first.dataFile))) {
+        addValidationError(first, 'DATA_FILE überschneidet sich mit einer anderen Session.');
+        addValidationError(second, 'DATA_FILE überschneidet sich mit einer anderen Session.');
+      }
+      if (first.botNumber && first.botNumber === second.botNumber) {
+        addValidationError(first, 'BOT_NUMBER wird von einer anderen Session verwendet.');
+        addValidationError(second, 'BOT_NUMBER wird von einer anderen Session verwendet.');
       }
     }
   }
-  for (const authDirectory of authDirectories) {
-    for (const dataFile of dataFiles) {
-      if (isWithin(authDirectory, dataFile) || isWithin(dataFile, authDirectory)) {
-        throw new Error('AUTH_DIRECTORY und DATA_FILE müssen getrennte Pfadbereiche verwenden.');
+  for (const instance of configuredInstances) {
+    for (const other of instances) {
+      if (instance.authDirectory && other.dataFile
+        && (isWithin(instance.authDirectory, other.dataFile) || isWithin(other.dataFile, instance.authDirectory))) {
+        addValidationError(instance, 'AUTH_DIRECTORY und DATA_FILE überschneiden sich.');
+        addValidationError(other, 'AUTH_DIRECTORY und DATA_FILE überschneiden sich.');
       }
     }
   }

@@ -15,6 +15,11 @@ function normalizedJid(jid) {
   return String(jid || '').split('@')[0].split(':')[0];
 }
 
+function reportLauncherStatus(status, reason = '') {
+  if (!process.connected || typeof process.send !== 'function') return;
+  process.send({ type: 'session-status', status, reason });
+}
+
 function migrateUserAlias(data, alias, canonical) {
   if (!data || !alias || !canonical || alias === canonical) return;
   data.userAliases ||= {};
@@ -562,6 +567,7 @@ async function startBot(config = loadConfig()) {
     sock.ev.on('creds.update', saveCreds);
     sock.ev.on('connection.update', ({ qr }) => {
       if (!qr) return;
+      reportLauncherStatus('starting', 'QR-Code für Anmeldung wird angezeigt.');
       console.log('\n\x1b[95m🔐 WHATSAPP-VERKNÜPFUNG\x1b[0m');
       console.log(`QR-Code für Bot-Konto ${config.botNumber}:`);
       qrcode.generate(qr, { small: true });
@@ -600,10 +606,15 @@ async function startBot(config = loadConfig()) {
         console.log('\x1b[95m╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯\x1b[0m');
         console.log(`\x1b[90m  ${(config.sessionName || config.sessionId || 'default')}${config.season ? ` · ${config.season}` : ''}${config.tagline ? ` · ${config.tagline}` : ''}\x1b[0m\n`);
         logger.info({ event: 'connection_open', bot: botId }, 'WhatsApp-Verbindung steht');
+        reportLauncherStatus('online', 'WhatsApp-Verbindung steht.');
         return;
       }
       if (connection !== 'close' || stopping) return;
       const statusCode = lastDisconnect?.error?.output?.statusCode;
+      reportLauncherStatus(
+        'reconnecting',
+        `Verbindung getrennt (Status ${statusCode || 'unbekannt'}); neuer Versuch in 5 Sekunden.`,
+      );
       if (statusCode === DisconnectReason.loggedOut) {
         try {
           resetBotAuth(state, config);
@@ -618,7 +629,10 @@ async function startBot(config = loadConfig()) {
       clearTimeout(reconnectTimer);
       reconnectTimer = setTimeout(() => {
         reconnectTimer = undefined;
-        connect().catch((error) => console.error('Neuverbindung fehlgeschlagen:', error));
+        connect().catch((error) => {
+          reportLauncherStatus('reconnecting', `Neuverbindung fehlgeschlagen: ${error.message}`);
+          console.error('Neuverbindung fehlgeschlagen:', error);
+        });
       }, 5000);
     });
 
@@ -650,6 +664,7 @@ function createBaileysConfig(auth, logger) {
 
 if (require.main === module) {
   startBot().catch((error) => {
+    reportLauncherStatus('error', error.message);
     console.error('Bot konnte nicht gestartet werden:', error.message);
     process.exitCode = 1;
   });
