@@ -20,7 +20,7 @@ function normalizeVillage(village, now) {
 }
 
 function hourlyIncome(level) {
-  return Math.max(1, Math.min(MAX_LEVEL, Number.isInteger(level) ? level : 1)) * 10;
+  return Math.max(1, Math.min(MAX_LEVEL, Number.isInteger(level) ? level : 1)) * 100000;
 }
 
 function upgradeCost(nextLevel) {

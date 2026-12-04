@@ -13,6 +13,8 @@ const {
   upgradeCost,
 } = require('./goblin-village');
 
+const GOBLIN_VILLAGE_PRICE = 1000;
+
 module.exports = (runtime) => {
   const {
     areJidsSameUser,
@@ -94,6 +96,40 @@ module.exports = (runtime) => {
     return context.data.stockMarket;
   }
 
+  function chargeSes(account, amount) {
+    if (!Number.isSafeInteger(amount) || amount < 0) return 'Der Kaufpreis ist ungültig.';
+    if (!Number.isSafeInteger(account.bitcoin) || account.bitcoin < 0) {
+      return 'Dein SES-Guthaben ist ungültig; der Kauf wurde nicht ausgeführt.';
+    }
+    if (account.bitcoin < amount) return `Du brauchst ${amount} SES.`;
+    account.bitcoin -= amount;
+    return null;
+  }
+
+  function purchaseShares(account, stock, quantity, total) {
+    if (!Number.isSafeInteger(quantity) || quantity < 1 || quantity > 1000000
+      || !Number.isSafeInteger(total) || total < 0) {
+      return 'Diese Aktienbestellung ist ungültig.';
+    }
+    const position = account.stockPositions?.[stock.symbol] || { shares: 0, costBasis: 0 };
+    if (!Number.isSafeInteger(position.shares) || position.shares < 0
+      || !Number.isSafeInteger(position.costBasis) || position.costBasis < 0) {
+      return `Deine gespeicherte ${stock.symbol}-Position ist ungültig; diese Order wurde nicht ausgeführt.`;
+    }
+    if (position.shares + quantity > 1000000
+      || !Number.isSafeInteger(position.costBasis + total)) {
+      return 'Diese Position wäre zu groß.';
+    }
+    const paymentError = chargeSes(account, total);
+    if (paymentError) return paymentError;
+    account.stockPositions ||= {};
+    account.stockPositions[stock.symbol] = {
+      shares: position.shares + quantity,
+      costBasis: position.costBasis + total,
+    };
+    return null;
+  }
+
   return [
   {
     order: 64490,
@@ -114,26 +150,14 @@ module.exports = (runtime) => {
           const price = market.prices[stock.symbol];
           const total = price * quantity;
           if (!Number.isSafeInteger(total)) return ctx.reply('Diese Order ist zu groß. Reduziere die Stückzahl.');
-
-          if (!Number.isSafeInteger(account.bitcoin) || account.bitcoin < 0) {
-            return ctx.reply('Dein SES-Guthaben ist ungültig; diese Order wurde nicht ausgeführt.');
-          }
           const position = account.stockPositions[stock.symbol] || { shares: 0, costBasis: 0 };
           if (!Number.isSafeInteger(position.shares) || position.shares < 0
             || !Number.isSafeInteger(position.costBasis) || position.costBasis < 0) {
             return ctx.reply(`Deine gespeicherte ${stock.symbol}-Position ist ungültig; diese Order wurde nicht ausgeführt.`);
           }
           if (action === 'buy') {
-            if (account.bitcoin < total) return ctx.reply(`Du brauchst ${total} SES für ${quantity} × ${stock.symbol}.`);
-            if (position.shares + quantity > 1000000
-              || !Number.isSafeInteger(position.costBasis + total)) {
-              return ctx.reply('Diese Position wäre zu groß.');
-            }
-            account.bitcoin -= total;
-            account.stockPositions[stock.symbol] = {
-              shares: position.shares + quantity,
-              costBasis: position.costBasis + total,
-            };
+            const purchaseError = purchaseShares(account, stock, quantity, total);
+            if (purchaseError) return ctx.reply(purchaseError);
           } else {
             if (position.shares < quantity) return ctx.reply(`Du besitzt nur ${position.shares} × ${stock.symbol}.`);
             if (!Number.isSafeInteger(account.bitcoin + total)) return ctx.reply('Dein SES-Guthaben wäre zu groß.');
@@ -179,13 +203,14 @@ module.exports = (runtime) => {
   {
     order: 64495,
     register() {
-      register(['goblindorf', 'goblin'], 'Goblin-Dorf und passiven SES-Ertrag verwalten', async (ctx) => {
+      register(['goblindorf', 'goblin'], 'Gekauftes Goblin-Dorf und passiven SES-Ertrag verwalten', async (ctx) => {
         const account = user(ctx);
         const now = Date.now();
-        const hadVillage = Boolean(account.goblinVillage);
-        account.goblinVillage = normalizeVillage(account.goblinVillage, now);
-        if (!hadVillage) ctx.saveData();
         const action = (ctx.args[0] || 'status').toLowerCase();
+        if (!account.goblinVillage) {
+          return ctx.reply(`🔒 Das Goblin-Dorf ist noch gesperrt. Kaufe es einmalig für ${GOBLIN_VILLAGE_PRICE} SES im ${commandPrefix(ctx)}shop mit ${commandPrefix(ctx)}buy goblindorf.`);
+        }
+        account.goblinVillage = normalizeVillage(account.goblinVillage, now);
         const village = account.goblinVillage;
 
         if (action === 'upgrade' || action === 'verbessern') {
@@ -307,23 +332,60 @@ module.exports = (runtime) => {
   {
     order: 68049,
     register() {
-      register(['shop'], 'Economy-Shop anzeigen', async (ctx) => {
-        await ctx.reply(`🛒 VIOLETTE ECONOMY-SHOP\n\n${Object.entries(SHOP_ITEMS)
-          .map(([name, item]) => `• ${name} — ${item.price} SES\n  ${item.description}`)
-          .join('\n')}\n\nKaufen mit ${commandPrefix(ctx)}buy <item>`);
+      register(['shop'], 'Economy-Shop mit Dorf-Freischaltung und aktuellen Aktienkursen anzeigen', async (ctx) => {
+        const market = marketFor(ctx);
+        const account = user(ctx);
+        const standardProducts = Object.entries(SHOP_ITEMS)
+          .map(([name, item]) => `• ${name} — ${item.price} SES\n  ${item.description}`);
+        const products = [
+          ...standardProducts,
+          account.goblinVillage
+            ? '• goblindorf — bereits gekauft'
+            : `• goblindorf — ${GOBLIN_VILLAGE_PRICE} SES (einmalig)\n  Schaltet dein passives Goblin-Dorf mit 10 Ausbaustufen frei; bis zu 1.000.000 SES pro Stunde.`,
+          ...STOCKS.map((stock) => (
+            `• aktie-${stock.symbol.toLowerCase()} — ${market.prices[stock.symbol]} SES pro Stück\n  ${stock.name}; schwankender Kurs. Kaufen: ${commandPrefix(ctx)}buy aktie-${stock.symbol} [Menge]`
+          )),
+        ];
+        await ctx.reply(`🛒 VIOLETTE ECONOMY-SHOP\n\n${products.join('\n')}\n\nKaufen mit ${commandPrefix(ctx)}buy <item> [Menge]`);
       });
     },
   },
   {
     order: 68350,
     register() {
-      register(['buy'], 'Economy-Shop-Item kaufen', async (ctx) => {
+      register(['buy'], 'Shop-Item, Goblin-Dorf oder Aktie zum aktuellen Kurs kaufen', async (ctx) => {
         const itemName = (ctx.args[0] || '').toLowerCase();
         const item = SHOP_ITEMS[itemName];
         const account = user(ctx);
+        if (itemName === 'goblindorf') {
+          if (account.goblinVillage) return ctx.reply('Du besitzt bereits ein Goblin-Dorf.');
+          const paymentError = chargeSes(account, GOBLIN_VILLAGE_PRICE);
+          if (paymentError) return ctx.reply(paymentError);
+          account.goblinVillage = normalizeVillage(null, Date.now());
+          ctx.saveData();
+          return ctx.reply(`✅ Goblindorf für ${GOBLIN_VILLAGE_PRICE} SES gekauft und freigeschaltet. Status: ${commandPrefix(ctx)}goblindorf.`);
+        }
+        if (itemName.startsWith('aktie-')) {
+          const stock = getStock(itemName.slice('aktie-'.length));
+          if (!stock) return ctx.reply(`Unbekannte Aktie. Nutze ${commandPrefix(ctx)}shop für alle 12 Aktien.`);
+          const quantityText = ctx.args[1] || '1';
+          if (!/^[1-9]\d*$/.test(quantityText)) return ctx.reply(`Nutzung: ${commandPrefix(ctx)}buy aktie-${stock.symbol} [Menge] (1–1000000).`);
+          const quantity = Number(quantityText);
+          if (!Number.isSafeInteger(quantity) || quantity > 1000000) {
+            return ctx.reply(`Nutzung: ${commandPrefix(ctx)}buy aktie-${stock.symbol} [Menge] (1–1000000).`);
+          }
+          const market = marketFor(ctx);
+          const price = market.prices[stock.symbol];
+          const total = price * quantity;
+          if (!Number.isSafeInteger(total)) return ctx.reply('Diese Aktienbestellung ist zu groß.');
+          const purchaseError = purchaseShares(account, stock, quantity, total);
+          if (purchaseError) return ctx.reply(purchaseError);
+          ctx.saveData();
+          return ctx.reply(`✅ ${quantity} × ${stock.symbol} (${stock.name}) im Shop für ${total} SES zum aktuellen Kurs von ${price} SES pro Stück gekauft. Guthaben: ${account.bitcoin} SES.`);
+        }
         if (!item) return ctx.reply(`Unbekanntes Item. Nutze ${commandPrefix(ctx)}shop.`);
-        if (account.bitcoin < item.price) return ctx.reply(`Du brauchst ${item.price} SES.`);
-        account.bitcoin -= item.price;
+        const paymentError = chargeSes(account, item.price);
+        if (paymentError) return ctx.reply(paymentError);
         account.inventory = [...new Set(account.inventory.concat(itemName))];
         if (item.duration && item.rank) account.vipUntil = Math.max(account.vipUntil, Date.now()) + item.duration;
         if (item.rank) account.rank = item.rank;
