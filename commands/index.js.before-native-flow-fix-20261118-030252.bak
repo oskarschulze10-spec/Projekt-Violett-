@@ -134,11 +134,9 @@ function requireRole(context, role) {
   const hasRole = (members) => (members || []).some((member) => (
     senderIds.has(context.normalizeJid(member))
   ));
-  const isCoOwner = hasRole(context.data.coOwners);
-  const isModerator = hasRole(context.data.mods) || hasRole(context.data.groupVictims) || hasRole(context.data.botDesigners);
-  if (role === 'coowner' && isCoOwner) return true;
-  if (role === 'mod' && (isCoOwner || isModerator)) return true;
-  if (role === 'support' && (isCoOwner || isModerator || hasRole(context.data.support))) return true;
+  const isModerator = hasRole(context.data.mods) || hasRole(context.data.groupVictims);
+  if (role === 'mod' && isModerator) return true;
+  if (role === 'support' && (isModerator || hasRole(context.data.support))) return true;
   return false;
 }
 
@@ -149,38 +147,6 @@ function isOwner(context, number) {
 function isCurrentOwner(context) {
   return isOwner(context, context.normalizeJid(context.sender));
 }
-
-function getStaffRank(context) {
-  const normalize = context.normalizeJid;
-  const identifiers = new Set([
-    context.sender,
-    context.senderLid,
-    context.phoneNumber,
-  ].map(normalize).filter(Boolean));
-
-  for (const [userId, account] of Object.entries(context.data?.users || {})) {
-    const accountIds = [
-      userId,
-      account?.phoneNumber,
-      account?.lid,
-      ...(Array.isArray(account?.lids) ? account.lids : []),
-    ].map(normalize).filter(Boolean);
-    if (accountIds.some((id) => identifiers.has(id))) {
-      for (const id of accountIds) identifiers.add(id);
-    }
-  }
-
-  const hasRole = (members) => (members || []).some((member) => (
-    identifiers.has(normalize(member))
-  ));
-  if ((context.ownerNumbers || [context.ownerNumber]).some((owner) => identifiers.has(normalize(owner)))) return 'Owner';
-  if (hasRole(context.data?.coOwners)) return 'Co-Owner · Level 3';
-  if (hasRole(context.data?.botDesigners)) return 'Bot_Designer · Level 2';
-  if (hasRole(context.data?.mods) || hasRole(context.data?.groupVictims)) return 'Moderator · Level 2';
-  if (hasRole(context.data?.support)) return 'Supporter · Level 1';
-  return 'Member';
-}
-
 
 function requireGroup(context) {
   if (context.isGroup) return true;
@@ -230,94 +196,176 @@ async function sendFunGif(context, type, text) {
 
 const MENU_CATEGORIES = {
   1: {
-    title: '👤 ACCOUNT',
+    title: '👤 Account',
     commands: [
-      ['register <name>'], ['dsgvo'], ['profile'], ['account'], ['privacy'],
-      ['deleteaccount'], ['usertodo add|list|done|clear'], ['me'],
+      ['register <Name>', 'Namen registrieren'],
+      ['dsgvo', 'Datenschutz anzeigen'],
+      ['dsgvo akzeptieren', 'Datenschutz akzeptieren'],
+      ['profile', 'Eigenes PV-Profil anzeigen'],
+      ['pb <Nummer>', 'WhatsApp-Profilbild und verfügbare Profildaten abrufen'],
+      ['bitcoin', 'SES-Guthaben anzeigen'],
+      ['account', 'Account-Übersicht anzeigen'],
+      ['privacy', 'Datenschutzstatus anzeigen'],
+      ['deleteaccount', 'Eigene Accountdaten löschen'],
+      ['usertodo add|list|done|clear', 'Persönliche Aufgaben verwalten'],
+      ['me', 'Eigene Violette-Karte anzeigen'],
     ],
   },
   2: {
-    title: '✨ FUN ZONE',
+    title: '🎉 Fun-Befehle',
     commands: [
-      ['aura [@user]'], ['howgay [@user]'], ['slap @user'], ['pat @user'],
-      ['highfive @user'], ['blush @user'], ['wink @user'], ['comfort @user'],
-      ['wave @user'], ['bonk @user'], ['joke'], ['8ball <question>'],
-      ['rate <text>'],
+      ['hug @Nutzer', 'Nutzer umarmen'],
+      ['kiss @Nutzer', 'Nutzer küssen'],
+      ['aura [@Nutzer]', 'Aura-Level anzeigen'],
+      ['howgay [@Nutzer]', 'Spielerischen Prozentwert anzeigen'],
+      ['slap @Nutzer', 'Nutzer spielerisch ohrfeigen'],
+      ['pat @Nutzer', 'Nutzer den Kopf tätscheln'],
+      ['ship @Nutzer1 @Nutzer2', 'Zwei Nutzer shippen'],
+      ['cuddle @Nutzer', 'Nutzer kuscheln'],
+      ['highfive @Nutzer', 'High-Five geben'],
+      ['blush @Nutzer', 'Verlegen werden'],
+      ['wink @Nutzer', 'Mysteriös zuzwinkern'],
+      ['comfort @Nutzer', 'Nutzer trösten'],
+      ['wave @Nutzer', 'Nutzer zuwinken'],
+      ['bonk @Nutzer', 'Nutzer spielerisch bonken'],
+      ['flirt @Nutzer', 'Nutzer verspielt anflirten'],
+      ['seb [@Nutzer]', 'Harmlosen Roast über die fiktive Bot-Rivalenfigur Seb ausgeben'],
+      ['joke', 'Einen Witz erzählen'],
+      ['8ball <Frage>', 'Magische 8-Ball-Antwort'],
+      ['rate <Text>', 'Etwas spielerisch bewerten'],
+      ['secretlover @Nutzer', 'Geheimen Lover markieren'],
+      ['secretmommy @Nutzer', 'Geheime Mommy markieren'],
+      ['secretdaddy @Nutzer', 'Geheimen Daddy markieren'],
     ],
   },
   3: {
-    title: '💎 ECONOMY',
+    title: '💼 Economy',
     commands: [
-      ['daily'], ['weekly'], ['work'], ['shop'], ['buy <item>'], ['inventory'],
-      ['überweisung @user <amount>'], ['bankkonto [bank]'], ['bankeinzahlung <amount>'],
-      ['bankauszahlung <amount>'], ['banktransfer @user <amount>'], ['top'],
-      ['interest'], ['deposit <amount> [days]'], ['economy'],
+      ['daily', 'Tägliche SES abholen'],
+      ['weekly', 'Wöchentliche SES abholen'],
+      ['work', 'Arbeiten und SES verdienen'],
+      ['shop', 'Economy-Shop anzeigen'],
+      ['buy <item>', 'Shop-Item kaufen'],
+      ['inventory', 'Inventar und Vorteile anzeigen'],
+      ['überweisung @Nutzer <Betrag>', 'SES überweisen'],
+      ['bankkonto [Bank]', 'Bankkonto eröffnen oder anzeigen'],
+      ['bankeinzahlung <Betrag>', 'SES zur Bank einzahlen'],
+      ['bankauszahlung <Betrag>', 'SES von der Bank auszahlen'],
+      ['banktransfer @Nutzer <Betrag>', 'Banküberweisung senden'],
+      ['top', 'SES-Rangliste'],
+      ['interest', 'Fällige Zinsen auszahlen'],
+      ['deposit <Betrag> [Tage]', 'SES sicher anlegen'],
+      ['economy', 'Economy-Übersicht anzeigen'],
     ],
   },
   4: {
-    title: '🛡️ GROUP MODERATION',
-    accessRole: 'mod',
+    title: '🎰 Casino',
     commands: [
-      ['kick @user'], ['warn @user [reason]'], ['warnings @user'], ['clearwarns @user'],
-      ['mute @user <minutes>'], ['unmute @user'], ['antilink on|off'],
-      ['antisticker on|off'], ['promote @user'], ['demote @user'],
-      ['tagall [text]'], ['lock on|off'], ['slowmode <seconds>'], ['clear'],
+      ['coinflip <Betrag>', 'Kopf oder Zahl'],
+      ['slots <Betrag>', 'Slotmaschine'],
+      ['dice <Betrag>', 'Würfel-Casino'],
+      ['roulette <rot|schwarz|grün> <Betrag>', 'Roulette spielen'],
+      ['highlow <höher|niedriger> <Betrag>', 'High-Low spielen'],
+      ['blackjack <Betrag>', 'Blackjack spielen'],
+      ['crash <Betrag>', 'Crash-Multiplikator spielen'],
+      ['baccarat <Betrag>', 'Baccarat spielen'],
+      ['lottery <Betrag>', 'Lotterie spielen'],
     ],
   },
   5: {
-    title: '🌐 COMMUNITY',
+    title: '🛡️ Group Moderation',
     commands: [
-      ['community'], ['staffrank'], ['alliance list'], ['join <group link>'],
-      ['support <message>'], ['suggest <idea>'], ['suggestions'],
+      ['kick @Nutzer', 'Nutzer entfernen'],
+      ['invite <Nummer>', 'Nutzer direkt hinzufügen oder per Gruppenlink einladen'],
+      ['inviteall <Nummern>', 'Mehrere ausdrücklich angegebene Nummern einladen'],
+      ['warn @Nutzer [Grund]', 'Verwarnung vergeben'],
+      ['warnings @Nutzer', 'Verwarnungen anzeigen'],
+      ['clearwarns @Nutzer', 'Verwarnungen löschen'],
+      ['mute @Nutzer <Minuten>', 'Nutzer zeitweise stummschalten'],
+      ['unmute @Nutzer', 'Stummschaltung aufheben'],
+      ['antilink on|off', 'Gruppenlinks automatisch entfernen'],
+      ['antisticker on|off', 'Sticker automatisch entfernen'],
+      ['promote @Nutzer', 'Zum Admin machen'],
+      ['demote @Nutzer', 'Adminrechte entziehen'],
+      ['selfpromote', 'Sich selbst zum Gruppenadmin machen'],
+      ['selfdemote', 'Sich selbst zum normalen Mitglied machen'],
+      ['tagall [Text]', 'Alle erwähnen'],
+      ['lock on|off', 'Gruppe sperren oder öffnen'],
+      ['slowmode <Sekunden>', 'Gruppen-Slowmode setzen'],
+      ['clear', 'Aktuelle Nachricht löschen'],
     ],
   },
   6: {
-    title: '🎧 SUPPORTER MENU',
-    accessRole: 'support',
+    title: '👥 Team',
     commands: [
-      ['supportreply <ticket ID> <message>'], ['supportclose <ticket ID>'],
-      ['teamlist'], ['modinfo'], ['teamhelp'],
+      ['bc <Text>', 'Broadcast senden'],
+      ['bcgroup list|add|remove', 'Broadcast-Gruppen verwalten (nur Owner)'],
+      ['join <Gruppenlink>', 'Join-Anfrage erstellen'],
+      ['approvejoin <ID>', 'Join-Anfrage annehmen'],
+      ['rejectjoin <ID>', 'Join-Anfrage ablehnen'],
+      ['ignorebot add|remove', 'Bot per Antwort zur Filterliste hinzufügen/entfernen'],
+      ['suggest <Idee>', 'Einen neuen Befehlsvorschlag einreichen'],
+      ['suggestions', 'Offene Befehlsvorschläge anzeigen'],
+      ['teamlist', 'Teammitglieder anzeigen'],
+      ['modinfo [@Nutzer]', 'Moderatorinformationen anzeigen'],
+      ['vip set <Tage> [@Nutzer]', 'VIP für sich oder einen Nutzer vergeben (nur Mods)'],
+      ['teamhelp', 'Teamhilfe anzeigen'],
     ],
   },
   7: {
-    title: '🛡️ MODERATOR MENU',
-    accessRole: 'mod',
+    title: '👑 Owner',
     commands: [
-      ['warn @user [reason]'], ['warnings @user'], ['clearwarns @user'],
-      ['mute @user <minutes>'], ['unmute @user'], ['kick @user'],
-      ['antilink on|off'], ['antisticker on|off'], ['lock on|off'],
-      ['slowmode <seconds>'], ['tagall [text]'], ['approvejoin <id>'],
-      ['rejectjoin <id>'], ['teamlist'], ['modinfo'],
+      ['addmod @Nutzer', 'Moderator ernennen (nur Owner)'],
+      ['delmod @Nutzer', 'Moderator entfernen (nur Owner)'],
+      ['addgo @Nutzer', 'GruppenOpfer (GO) mit Mod-Rechten ernennen (nur Owner)'],
+      ['delgo @Nutzer', 'GruppenOpfer (GO) entfernen (nur Owner)'],
+      ['addsupport @Nutzer', 'Support ernennen (nur Owner)'],
+      ['delsupport @Nutzer', 'Support entfernen (nur Owner)'],
+      ['prefix set <Zeichen>', 'Präfix ändern (nur Owner)'],
+      ['creategroup <Name> [| <Name> ...]', 'Gruppe erstellen oder in einer Community mehrere Untergruppen anlegen (nur Owner)'],
+      ['hub <Community> | <Gruppe 1> | <Gruppe 2>', 'Community mit Untergruppen erstellen (nur Owner)'],
+      ['communitylink <Community-ID>', 'Aktuelle Gruppe einer Community hinzufügen (nur Owner/Admin)'],
+      ['bomba', 'Alle Community-Gruppen leeren, Owner und Bot behalten (nur Owner)'],
+      ['clone <Name>', 'Aktuelle Gruppe mit denselben Mitgliedern kopieren (nur Owner/Admin)'],
+      ['promoteall', 'Alle Gruppenmitglieder zu Admins machen (nur Owner/Admin)'],
+      ['ca [@Nutzer]', 'Zielmitglied in passenden Community-Untergruppen zum Admin machen (nur Owner)'],
+      ['nuke', 'Gruppe in „NukeIncoming“ umbenennen und leeren (nur Owner/Admin)'],
+      ['groupignore on|off|status', 'Bot in einer Gruppe steuern (nur Owner)'],
+      ['tempban @Nutzer <Minuten>', 'Temporär sperren (nur Owner)'],
+      ['ban @Nutzer', 'Unbefristet sperren (nur Owner)'],
+      ['unban @Nutzer', 'Sperre aufheben (nur Owner)'],
+      ['block <Nummer>', 'Privatchat und private Befehle blockieren (nur Owner)'],
+      ['unblock <Nummer>', 'Privatchat wieder freigeben (nur Owner)'],
+      ['give @Nutzer <Betrag>', 'SES vergeben (nur Owner)'],
+      ['welcome @Nutzer <Name>', 'Account direkt einrichten (nur Owner)'],
+      ['botstats', 'Bot-Statistiken anzeigen'],
+      ['reload', 'Botdaten neu laden'],
+      ['maintenance on|off|status', 'Wartungsmodus (nur Owner)'],
+      ['mt add|list|remove <command>', 'Befehle in Wartung setzen und verwalten (nur Owner)'],
+      ['suggestion <ID> yes|no', 'Befehlsvorschlag annehmen oder ablehnen (nur Owner)'],
+      ['alias add|remove|list', 'Eigene Kurzbefehle verwalten (nur Owner)'],
+      ['setdesign <Befehl> <Text>', 'Standardantwort eines Befehls ersetzen (nur Owner)'],
+      ['resetdesign <Befehl>', 'Eigenes Antwortdesign zurücksetzen (nur Owner)'],
     ],
   },
   8: {
-    title: '👑 CO-OWNER MENU',
-    accessRole: 'coowner',
+    title: '🌌 Spicy-Modus',
     commands: [
-      ['modmenu'], ['supportmenu'], ['community'], ['alliance add|remove|list'],
-      ['approvejoin <id>'], ['rejectjoin <id>'], ['setjoingroup'],
-      ['setsupportgroup'],
-    ],
-  },
-  9: {
-    title: '💜 OWNER MENU',
-    accessRole: 'owner',
-    commands: [
-      ['addcoowner @user'], ['delcoowner @user'], ['addmod @user'],
-      ['delmod @user'], ['addbotdesigner @user'], ['delbotdesigner @user'],
-      ['addsupport @user'], ['delsupport @user'],
-      ['removeaccount confirm @user'], ['setjoingroup'], ['setsupportgroup'],
-      ['alliance add|remove|list'], ['botstats'], ['prefix set <symbol>'],
-      ['setdesign <command> <text>'], ['resetdesign <command>'],
-      ['maintenance'], ['reload'],
+      ['adult yes', '18+-Nutzung für dich bestätigen'],
+      ['adult no', '18+-Bestätigung zurücknehmen'],
+      ['spicy on', 'Spicy in dieser Gruppe aktivieren (Owner/Mods)'],
+      ['spicy off', 'Spicy in dieser Gruppe deaktivieren (Owner/Mods)'],
+      ['spicy status', 'Status des Spicy-Modus anzeigen'],
+      ['seduce @Nutzer', 'Nicht-grafisch verführen'],
+      ['makeout @Nutzer', 'Intensiven Kuss andeuten'],
+      ['private @Nutzer', 'Privaten Moment andeuten'],
+      ['fuck @Nutzer', 'Diskrete 18+-Andeutung'],
+      ['tease @Nutzer', 'Nicht-grafisch necken'],
+      ['fantasy @Nutzer', 'Nicht-grafische Fantasie teilen'],
+      ['spicyrate <Text>', 'Spicy-Inhalt bewerten'],
     ],
   },
 };
-
-function canAccessMenu(context, category) {
-  const menu = MENU_CATEGORIES[category];
-  return Boolean(menu && (!menu.accessRole || requireRole(context, menu.accessRole)));
-}
 
 function isSpicyMenuVisible(context) {
   return Boolean(context?.data?.spicyGroups?.[context.jid]);
@@ -325,53 +373,64 @@ function isSpicyMenuVisible(context) {
 
 function renderMenu(category, prefix = '#', context) {
   const menuStyle = {
-    1: ['01', '👤', 'ACCOUNT'],
-    2: ['02', '✨', 'FUN ZONE'],
-    3: ['03', '💎', 'ECONOMY'],
-    4: ['04', '🛡️', 'GROUP MODERATION'],
-    5: ['05', '🌐', 'COMMUNITY'],
+    1: ['01', '👤', 'USER PROFILE', 'Account, Datenschutz und persönliche Einstellungen'],
+    2: ['02', '✨', 'FUN ZONE', 'Community-Spiele und Unterhaltung'],
+    3: ['03', '💎', 'ECONOMY SYSTEM', 'SES, Shop, Bank und Belohnungen'],
+    4: ['04', '🎰', 'NEON CASINO', 'Spiele und virtuelle Einsätze'],
+    5: ['05', '🛡️', 'GROUP SECURITY', 'Moderation, Schutz und Gruppenverwaltung'],
+    6: ['06', '👥', 'TEAM & COMMUNITY', 'Support, Moderatoren und Community'],
+    7: ['07', '👑', 'OWNER CONTROL', 'Systemverwaltung und Owner-Werkzeuge'],
+    8: ['08', '🌌', 'MOONLIGHT MODE', 'Zusätzliche optionale Funktionen'],
   };
   const visibleCategories = Object.entries(MENU_CATEGORIES)
-    .filter(([number]) => canAccessMenu(context, number));
+    .filter(([number]) => (number !== '7' || isCurrentOwner(context))
+      && (number !== '8' || isSpicyMenuVisible(context)));
 
   if (!category) {
     return [
       '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
       '       💜 PROJECT VIOLETTÉ',
-      '             NEXUS V8',
+      '          N E X U S  V7',
       '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
       '',
-      '  ◈ CONTROL CENTER · ONLINE',
+      '  ◈ CONTROL CENTER  •  SYSTEM ONLINE',
+      '  Wähle ein Modul, um fortzufahren.',
       '',
       ...visibleCategories.map(([number, menu]) => {
-        const [id, icon, label] = menuStyle[number] || [number, '✦', menu.title];
-        return '  ┏ ' + id + '  ' + icon + '  ' + label + '\n  ┗ ' + prefix + 'menu' + number;
+        const [id, icon, label, description] = menuStyle[number] || [number, '✦', menu.title, ''];
+        return '  ┏ ' + id + '  ' + icon + '  ' + label + '\n  ┗ ' + prefix + 'menu' + number + ' · ' + description;
       }),
       '',
       '  ────────────────────────────',
-      '  ✦ ' + prefix + 'commands',
-      '  ✦ DESIGN BY 7 · POWERED BY VIOLETTÉ',
+      '  ✦ ' + prefix + 'commands  Alle Befehle',
+      '  ✦ DESIGN BY 7  ·  POWERED BY VIOLETTÉ',
     ].join('\n');
   }
 
   const menu = MENU_CATEGORIES[category];
-  if (!menu || !canAccessMenu(context, category)) {
-    return 'Menu unavailable. Use ' + prefix + 'menu.';
+  if (!menu
+    || (category === '7' && !isCurrentOwner(context))
+    || (category === '8' && !isSpicyMenuVisible(context))) {
+    return 'Dieses Menü gibt es nicht. Nutze ' + prefix + 'menu für die Übersicht.';
   }
-  const [id, icon, label] = menuStyle[category] || [String(category), '✦', menu.title];
+
+  const [id, icon, label, description] = menuStyle[category] || [String(category), '✦', menu.title, ''];
   return [
     '╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮',
     '       ' + icon + ' ' + label,
     '             MODULE ' + id,
     '╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯',
     '',
-    ...menu.commands.map(([command], index) => (
-      '  ' + String(index + 1).padStart(2, '0') + '  ' + prefix + command
+    '  ' + description,
+    '  ' + menu.commands.length + ' verfügbare Befehle',
+    '',
+    ...menu.commands.map(([command, commandDescription], index) => (
+      '  ' + String(index + 1).padStart(2, '0') + '  ' + prefix + command + '\n      └ ' + commandDescription
     )),
     '',
     '  ────────────────────────────',
-    '  ◀ ' + prefix + 'menu',
-    '  ◈ DESIGN BY 7 · PROJECT VIOLETTÉ',
+    '  ◀ ' + prefix + 'menu  ZURÜCK ZUM NEXUS',
+    '  ◈ DESIGN BY 7  ·  PROJECT VIOLETTÉ',
   ].join('\n');
 }
 
@@ -383,7 +442,6 @@ async function sendMenu(context, category) {
   );
   if (category) {
     await context.sock.sendMessage(context.jid, { text });
-    await sendInteractiveMenu(context, category);
     return;
   }
   try {
@@ -402,7 +460,8 @@ async function sendInteractiveMenu(context, category) {
   const prefix = commandPrefix(context);
 
   const visibleCategories = Object.entries(MENU_CATEGORIES)
-    .filter(([number]) => canAccessMenu(context, number));
+    .filter(([number]) => (number !== '7' || isCurrentOwner(context))
+      && (number !== '8' || isSpicyMenuVisible(context)));
 
   let bodyText;
   let headerTitle;
@@ -412,51 +471,53 @@ async function sendInteractiveMenu(context, category) {
   if (category) {
     const menu = MENU_CATEGORIES[category];
 
-    if (!menu || !canAccessMenu(context, category)) {
+    if (!menu
+      || (category === '7' && !isCurrentOwner(context))
+      || (category === '8' && !isSpicyMenuVisible(context))) {
       return;
     }
 
-    bodyText = menu.title
-      + '\nModule opened · ' + menu.commands.length
-      + ' commands\n\nFull command list shown above.';
+    bodyText = '?? ' + menu.title
+      + '\nModul ge?ffnet ? ' + menu.commands.length
+      + ' Befehle\n\nDie vollst?ndige Befehls?bersicht steht direkt ?ber dieser Nachricht.';
 
     headerTitle = menu.title;
-    footerText = 'PROJECT VIOLETTE - DESIGN BY 7';
+    footerText = 'PROJECT VIOLETT? ? DESIGN BY 7';
 
     buttons = [
       {
         name: 'quick_reply',
         buttonParamsJson: JSON.stringify({
-          display_text: 'Back to Nexus',
+          display_text: '? Zur?ck zum Nexus',
           id: prefix + 'menu',
         }),
       },
       {
         name: 'quick_reply',
         buttonParamsJson: JSON.stringify({
-          display_text: 'All commands',
+          display_text: '? Alle Befehle',
           id: prefix + 'commands',
         }),
       },
     ];
   } else {
-    bodyText = 'NEXUS V8 - Select a module.';
-    headerTitle = 'PROJECT VIOLETTE';
-    footerText = 'DESIGN BY 7 - SYSTEM ONLINE';
+    bodyText = 'NEXUS V7 ? W?hle ein Modul aus.';
+    headerTitle = '?? PROJECT VIOLETT?';
+    footerText = 'DESIGN BY 7 ? SYSTEM ONLINE';
 
     buttons = [
       {
         name: 'single_select',
         buttonParamsJson: JSON.stringify({
-          title: 'OPEN CONTROL CENTER',
+          title: 'CONTROL CENTER ?FFNEN',
           sections: [
             {
-              title: 'AVAILABLE MODULES',
+              title: '? VERF?GBARE MODULE',
               rows: visibleCategories.map(([number, menu]) => ({
                 id: prefix + 'menu' + number,
                 title: menu.title,
                 description: menu.commands.length
-                  + ' commands - module '
+                  + ' Befehle ? Modul '
                   + String(number).padStart(2, '0'),
               })),
             },
@@ -470,92 +531,60 @@ async function sendInteractiveMenu(context, category) {
     const userJid = context.sock.user?.id || context.sock.user?.jid;
 
     if (!userJid) {
-      throw new Error('WhatsApp-Bot-JID ist noch nicht verfuegbar.');
+      throw new Error('WhatsApp-Bot-JID ist noch nicht verf?gbar.');
     }
 
-    const interactiveMessage = proto.Message.InteractiveMessage.create({
-      header: proto.Message.InteractiveMessage.Header.create({
-        title: headerTitle,
-        subtitle: 'NEXUS V7',
-        hasMediaAttachment: false,
-      }),
-      body: proto.Message.InteractiveMessage.Body.create({
-        text: bodyText,
-      }),
-      footer: proto.Message.InteractiveMessage.Footer.create({
-        text: footerText,
-      }),
-      nativeFlowMessage:
-        proto.Message.InteractiveMessage.NativeFlowMessage.create({
-          buttons: buttons.map((button) =>
-            proto.Message.InteractiveMessage.NativeFlowMessage.NativeFlowButton.create({
-              name: button.name,
-              buttonParamsJson: button.buttonParamsJson,
-            }),
-          ),
-          messageParamsJson: '{}',
-          messageVersion: 1,
-        }),
-    });
+    const message = {
+      viewOnceMessage: {
+        message: {
+          messageContextInfo: {
+            deviceListMetadata: {},
+            deviceListMetadataVersion: 2,
+          },
+          interactiveMessage: {
+            header: {
+              title: headerTitle,
+              subtitle: 'NEXUS V7',
+              hasMediaAttachment: false,
+            },
+            body: {
+              text: bodyText,
+            },
+            footer: {
+              text: footerText,
+            },
+            nativeFlowMessage: {
+              buttons,
+              messageVersion: 1,
+            },
+          },
+        },
+      },
+    };
 
     const generated = generateWAMessageFromContent(
       context.jid,
-      { interactiveMessage },
+      message,
       { userJid },
     );
-
-    const privacyModeTs = (
-      Math.floor(Date.now() / 1000) - 77980457
-    ).toString();
-
-    const bizNode = {
-      tag: 'biz',
-      attrs: {
-        actual_actors: '2',
-        host_storage: '2',
-        privacy_mode_ts: privacyModeTs,
-      },
-      content: [
-        {
-          tag: 'interactive',
-          attrs: { type: 'native_flow', v: '1' },
-          content: [
-            {
-              tag: 'native_flow',
-              attrs: { v: '9', name: 'mixed' },
-            },
-          ],
-        },
-        {
-          tag: 'quality_control',
-          attrs: { source_type: 'third_party' },
-        },
-      ],
-    };
-
-    const additionalNodes = context.jid.endsWith('@g.us')
-      ? [bizNode]
-      : [
-          { tag: 'bot', attrs: { biz_bot: '1' } },
-          bizNode,
-        ];
 
     await context.sock.relayMessage(
       context.jid,
       generated.message,
-      {
-        messageId: generated.key.id,
-        additionalNodes,
-      },
+      { messageId: generated.key.id },
     );
   } catch (error) {
-    console.error('Native-Flow-Menue konnte nicht gesendet werden:', error);
+    console.error(
+      'Native-Flow-Men? konnte nicht gesendet werden:',
+      error,
+    );
 
     await context.sock.sendMessage(context.jid, {
-      text: 'Das interaktive Menue konnte nicht geladen werden. Bitte verwende die Textuebersicht.',
+      text: 'Das interaktive Men? konnte nicht geladen werden. Bitte verwende die Text?bersicht.',
     });
   }
 }
+
 const COMMAND_STYLES = [
   ['╭─🌸', '╰─🌸', 'VIOLETTE BLOOM'],
   ['╭─✦', '╰─✦', 'NEON SPARK'],
@@ -949,7 +978,7 @@ function registerSecretRole(name, field, label) {
 
 
 function timedRewardCommand(name, field, cooldown, baseReward, label) {
-  register([name], `${label} Bitcoin abholen`, async (ctx) => {
+  register([name], `${label} SES abholen`, async (ctx) => {
     const account = user(ctx);
     const remaining = cooldown - (Date.now() - account[field]);
     if (remaining > 0) {
@@ -959,7 +988,7 @@ function timedRewardCommand(name, field, cooldown, baseReward, label) {
     account.bitcoin += reward;
     account[field] = Date.now();
     ctx.saveData();
-    await ctx.reply(`✅ ${label}: +${reward} Bitcoin. Kontostand: ${account.bitcoin}`);
+    await ctx.reply(`✅ ${label}: +${reward} SES. Kontostand: ${account.bitcoin} SES`);
   });
 }
 
@@ -1095,7 +1124,7 @@ function contextSame(ctx, target) {
 function casinoBet(context, amount) {
   const account = user(context);
   if (!amount) return { account, error: `Nutzung: ${commandPrefix(context)}<spiel> <Betrag>` };
-  if (account.bitcoin < amount) return { account, error: 'Du hast nicht genug Bitcoin.' };
+  if (account.bitcoin < amount) return { account, error: 'Du hast nicht genug SES.' };
   return { account };
 }
 
@@ -1250,7 +1279,6 @@ const commandRuntime = {
     requireRole,
     isOwner,
     isCurrentOwner,
-    getStaffRank,
     requireGroup,
     commandPrefix,
     wait,
@@ -1297,12 +1325,10 @@ const commandRuntime = {
     getCommandHelp
   };
   const commandRegistrations = [
-  ...require('./update')(commandRuntime),
   ...require('./spicy')(commandRuntime),
   ...require('./general')(commandRuntime),
   ...require('./owner')(commandRuntime),
   ...require('./team')(commandRuntime),
-  ...require('./staff')(commandRuntime),
   ...require('./account')(commandRuntime),
   ...require('./economy')(commandRuntime),
   ...require('./fun')(commandRuntime),
@@ -1313,7 +1339,6 @@ const commandRuntime = {
 
 module.exports = {
   commands,
-  getStaffRank,
   createCommandContext,
   PRIVACY_VERSION,
   getCommandHelp,

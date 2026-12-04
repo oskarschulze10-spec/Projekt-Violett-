@@ -17,7 +17,7 @@ const {
 } = require('../src');
 const { loadConfig } = require('../src/config');
 const { createDataStore, DEFAULT_DATA, PRIVACY_VERSION } = require('../src/data-store');
-const { commands } = require('../src/commands');
+const { commands, renderMenu } = require('../commands');
 
 async function run() {
   const baileysConfig = createBaileysConfig({ creds: {} }, {});
@@ -25,13 +25,27 @@ async function run() {
   assert.strictEqual('shouldSyncHistoryMessage' in baileysConfig, false);
 
   const uniqueCommands = new Set(commands.values());
-  assert.strictEqual(commands.size, 176);
-  assert.strictEqual(uniqueCommands.size, 153);
+  assert.strictEqual(
+    commands.size,
+    [...uniqueCommands].reduce((count, command) => count + command.names.length, 0),
+  );
   assert.ok([...uniqueCommands].every((command) => (
     typeof command.handler === 'function'
     && command.names.length > 0
     && Boolean(command.description)
+    && command.names.every((name) => commands.get(name) === command)
   )));
+  const brandedMenu = renderMenu(null, '#', {
+    sessionName: 'Violette 01',
+    season: 'Season 002',
+    designName: 'Amethyst Edition',
+    sender: '0000001',
+    ownerNumber: '0000001',
+    ownerNumbers: ['0000001'],
+    normalizeJid: (jid) => String(jid || '').split('@')[0].split(':')[0],
+  });
+  assert.ok(brandedMenu.includes('Amethyst Edition'));
+  assert.ok(brandedMenu.includes('Violette 01 · Season 002'));
 
   const config = loadConfig({
     OWNER_NUMBER: '+49 170 1234567',
@@ -234,7 +248,7 @@ async function run() {
       message: { conversation: '#prefix set !' },
     },
   });
-  assert.match(sent[1].content.text, /Neuer PrÃ¤fix: !/);
+  assert.match(sent[1].content.text, /Neuer Präfix: !/);
   assert.strictEqual(data.settings.prefix, '!');
   await dispatchMessage({
     ...common,
@@ -286,15 +300,29 @@ async function run() {
   }), false);
   assert.strictEqual(sent.length, privateMessageCount);
 
+  const menuStart = sent.length;
   await sendGroupCommand('#menu');
-  assert.match(sent[sent.length - 1].content.text, /#dsgvo/);
+  const mainMenuMessages = sent.slice(menuStart)
+    .map(({ content }) => content.text || content.caption || JSON.stringify(content))
+    .join('\n');
+  assert.match(mainMenuMessages, /#menu1/);
+  const accountMenuStart = sent.length;
+  await sendGroupCommand('#menu1');
+  const accountMenuMessages = sent.slice(accountMenuStart)
+    .map(({ content }) => content.text || content.caption || JSON.stringify(content))
+    .join('\n');
+  assert.match(accountMenuMessages, /#dsgvo/);
   await sendGroupCommand('#dsgvo');
   assert.match(sent[sent.length - 1].content.text, /data\/users\//);
   await sendGroupCommand('#dsgvo accept');
   assert.strictEqual(data.users[registeredNumber].privacyVersion, PRIVACY_VERSION);
   assert.strictEqual(data.users[registeredNumber].lid, '123456789@lid');
-  await sendGroupCommand('#menu');
-  assert.match(sent[sent.length - 1].content.text, /#register <name>/);
+  const categoryMenuStart = sent.length;
+  await sendGroupCommand('#menu1');
+  const categoryMenuMessages = sent.slice(categoryMenuStart)
+    .map(({ content }) => content.text || content.caption || JSON.stringify(content))
+    .join('\n');
+  assert.match(categoryMenuMessages, /#register <name>/);
   await sendGroupCommand('#register Test User');
   assert.strictEqual(data.users[registeredNumber].displayName, 'Test User');
   assert.strictEqual(data.users[registeredNumber].phoneNumber, registeredNumber);
@@ -310,8 +338,10 @@ async function run() {
   await sendGroupCommand('#me');
   const memberCard = sent[sent.length - 1].content.text;
   assert.match(memberCard, /Name: Test User/);
-  assert.match(memberCard, /Rang: Nutzer/);
-  assert.match(memberCard, /Bitcoin: 420/);
+  assert.match(memberCard, /Rang: Member/);
+  assert.match(memberCard, /SES: 420/);
+  await sendGroupCommand('#balance');
+  assert.match(sent[sent.length - 1].content.text, /420 SES \(SeelenSplitter\)/);
   assert.match(memberCard, /Registriert:/);
   assert.match(memberCard, /VIP: Ja \(10 Tage\)/);
   assert.match(memberCard, /LID \(JID\): 123456789@lid/);
@@ -405,7 +435,7 @@ async function run() {
   await ownerGoCommand('addgo');
   assert.deepStrictEqual(data.groupVictims, [registeredNumber]);
   await sendGroupCommand('#me');
-  assert.match(sent[sent.length - 1].content.text, /Rang: GO/);
+  assert.match(sent[sent.length - 1].content.text, /Rang: Moderator · Level 2/);
   await sendGroupCommand('#warnings');
   assert.match(sent[sent.length - 1].content.text, /Nutzung: #warnings/);
 
@@ -504,6 +534,7 @@ async function run() {
     },
   });
 
+  data.users[registeredNumber].lastDaily = 0;
   const bitcoinBeforeReward = data.users[registeredNumber].bitcoin;
   await dispatchMessage({
     ...common,

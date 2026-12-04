@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('assert');
-const { getStaffRank } = require('../src/commands');
+const { getStaffRank } = require('../commands');
 
 const normalizeJid = (jid) => String(jid || '').split('@')[0].split(':')[0];
 const base = {
@@ -52,7 +52,7 @@ assert.strictEqual(getStaffRank(storedAccount), 'Bot_Designer · Level 2');
 
 
 async function testBotDesignerAssignment() {
-  const command = require('../src/commands').commands.get('addbotdesigner');
+  const command = require('../commands').commands.get('addbotdesigner');
   assert.ok(command, 'addbotdesigner command is registered');
 
   const ctx = {

@@ -1,5 +1,5 @@
 ﻿const assert = require('assert');
-const { resolveCommunityContext } = require('../src/commands');
+const { resolveCommunityContext } = require('../commands');
 
 const communityJid = 'community-1@g.us';
 const subgroupJid = 'subgroup-1@g.us';

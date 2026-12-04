@@ -318,7 +318,7 @@ async function run() {
   const memberCard = sent[sent.length - 1].content.text;
   assert.match(memberCard, /Name: Test User/);
   assert.match(memberCard, /Rang: Nutzer/);
-  assert.match(memberCard, /Bitcoin: 420/);
+  assert.match(memberCard, /SES: 420/);
   assert.match(memberCard, /Registriert:/);
   assert.match(memberCard, /VIP: Ja \(10 Tage\)/);
   assert.match(memberCard, /LID \(JID\): 123456789@lid/);

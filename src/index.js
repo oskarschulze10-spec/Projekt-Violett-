@@ -9,7 +9,7 @@ const {
 } = require('@whiskeysockets/baileys');
 const { loadConfig } = require('./config');
 const { createDataStore, PRIVACY_VERSION } = require('./data-store');
-const { commands, createCommandContext } = require('./commands');
+const { commands, createCommandContext } = require('../commands');
 
 function normalizedJid(jid) {
   return String(jid || '').split('@')[0].split(':')[0];
@@ -504,6 +504,14 @@ async function dispatchMessage({
     prefix,
     ownerNumber: config.ownerNumber,
     ownerNumbers: config.ownerNumbers,
+    sessionId: config.sessionId,
+    sessionName: config.sessionName,
+    designId: config.designId,
+    season: config.season,
+    designName: config.designName,
+    tagline: config.tagline,
+    replyStyle: config.replyStyle,
+    menuImagePath: config.menuImagePath,
     responseDelayMs: Math.max(0, Date.now() - receivedAt),
     commandName: resolvedName,
     rawText: text,
@@ -583,14 +591,14 @@ async function startBot(config = loadConfig()) {
         const botId = normalizedJid(sock.user?.id) || config.botNumber;
         console.log('');
         console.log('\x1b[95m╭━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╮\x1b[0m');
-        console.log('\x1b[95m│              💜 PROJECT VIOLETTÉ              │\x1b[0m');
+        console.log(`\x1b[95m│  💜 ${(config.designName || 'PROJECT VIOLETTÉ').padEnd(41).slice(0, 41)}│\x1b[0m`);
         console.log('\x1b[95m├━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┤\x1b[0m');
         console.log('\x1b[95m│\x1b[0m  Status   \x1b[92m● ONLINE\x1b[0m');
         console.log(`\x1b[95m│\x1b[0m  Bot      ${botId}`);
         console.log(`\x1b[95m│\x1b[0m  Owner    ${config.ownerNumber}`);
         console.log(`\x1b[95m│\x1b[0m  Prefix   ${config.prefix}`);
         console.log('\x1b[95m╰━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╯\x1b[0m');
-        console.log('\x1b[90m  DESIGN BY 7 · NEXUS VIOLETTÉ\x1b[0m\n');
+        console.log(`\x1b[90m  ${(config.sessionName || config.sessionId || 'default')}${config.season ? ` · ${config.season}` : ''}${config.tagline ? ` · ${config.tagline}` : ''}\x1b[0m\n`);
         logger.info({ event: 'connection_open', bot: botId }, 'WhatsApp-Verbindung steht');
         return;
       }

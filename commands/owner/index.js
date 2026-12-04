@@ -556,8 +556,8 @@ module.exports = (runtime) => {
   {
     order: 83186,
     register() {
-      register(['give'], 'Bitcoin vergeben (nur Owner)', async (ctx) => {
-        if (!requireRole(ctx, 'owner')) return ctx.reply('Nur der Owner darf Bitcoin mit diesem Befehl vergeben.');
+      register(['give'], 'SES vergeben (nur Owner)', async (ctx) => {
+        if (!requireRole(ctx, 'owner')) return ctx.reply('Nur der Owner darf SES mit diesem Befehl vergeben.');
         const target = mentionJids(ctx)[0];
         const amount = parseAmount(ctx.args.find((arg) => /^\d+$/.test(arg)));
         if (!amount || !target || contextSame(ctx, target)) {
@@ -565,7 +565,7 @@ module.exports = (runtime) => {
         }
         user(ctx, target).bitcoin += amount;
         ctx.saveData();
-        await ctx.reply(`✅ ${amount} Bitcoin wurden an den Nutzer vergeben.`);
+        await ctx.reply(`✅ ${amount} SES wurden an den Nutzer vergeben.`);
       });
     },
   },

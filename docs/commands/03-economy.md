@@ -1,0 +1,26 @@
+# ECONOMY — Menü 3
+
+**Aufruf:** `#menu3`
+
+**Design:** nummerierte Economy-Menüliste; Kontobewegungen, Shop- und
+Bankaktionen antworten mit Textbestätigungen, Übersichten und Ranglisten.
+Die Währung wird als **SeelenSplitter (SES)** angezeigt.
+**Quelle:** `commands/index.js`, `commands/economy/index.js`.
+
+| Befehlscode | Name | Oberfläche/Design | Beschreibung und genaue Nutzung |
+| --- | --- | --- | --- |
+| `#daily` | Daily SES abholen | Textantwort mit Belohnung oder Cooldown | Einmal pro 24 Stunden; kein Argument. |
+| `#weekly` | Weekly SES abholen | Textantwort mit Belohnung oder Cooldown | Einmal pro 7 Tage; kein Argument. |
+| `#work` | Arbeiten und SES verdienen | Textantwort mit zufälligem Job und Belohnung | Einmal pro Stunde; kein Argument. |
+| `#shop` | Economy-Shop anzeigen | Textliste der Items und Preise | Zeigt verfügbare Shop-Items; danach mit `#buy <item>` kaufen. |
+| `#buy <item>` | Economy-Shop-Item kaufen | Textbestätigung mit verbleibendem Guthaben | `<item>` ist ein Shop-Schlüssel, z. B. `vip`, `luck` oder `booster`. |
+| `#inventory` | Inventar und Economy-Vorteile anzeigen | Textübersicht | Zeigt Inventar, VIP-Status und Glückswert. Kein Argument. |
+| `#überweisung @user <Betrag>` | SES an erwähnten Nutzer überweisen | Textbestätigung | Erwähne das Ziel und gib einen positiven ganzzahligen Betrag an. Aliase: `#transfer`, `#pay`. |
+| `#bankkonto [bank]` | Bankkonto eröffnen oder anzeigen | Bankenliste oder Kontoübersicht | Ohne Konto: ohne Argument Bankangebote auflisten, mit Banknamen eröffnen. Mit vorhandenem Konto wird dessen Stand angezeigt. Alias: `#bank`. |
+| `#bankeinzahlung <Betrag>` | SES auf das Bankkonto einzahlen | Textbestätigung | Benötigt ein Bankkonto und einen Betrag. Aliase: `#einzahlen`, `#depositbank`. |
+| `#bankauszahlung <Betrag>` | SES vom Bankkonto auszahlen | Textbestätigung | Benötigt ein Bankkonto und einen Betrag. Aliase: `#auszahlen`, `#withdraw`. |
+| `#banktransfer @user <Betrag>` | SES vom Bankkonto überweisen | Textbestätigung | Erwähne einen anderen Nutzer; beide Konten müssen ein Bankkonto besitzen. Aliase: `#banküberweisung`, `#bpay`. |
+| `#top` | SES-Rangliste anzeigen | Rangliste der Top 10 | Zeigt registrierte Nutzer nach SES-Guthaben; Alias: `#leaderboard`. |
+| `#interest` | Fällige Zinsen auszahlen | Textbestätigung oder Hinweis auf fehlende Fälligkeit | Zahlt fällige Anlagen einschließlich Zinsen aus. Kein Argument. |
+| `#deposit <Betrag> [Tage]` | SES sicher anlegen | Textbestätigung | Betrag 10–100000 SES, Laufzeit 1–30 Tage; Standardlaufzeit 7 Tage. Gesamtlimit der Anlagen: 500000 SES. |
+| `#economy` | Economy-Übersicht anzeigen | Kompakte Textübersicht | Zeigt Guthaben, Anzahl Anlagen und Items. Kein Argument. |

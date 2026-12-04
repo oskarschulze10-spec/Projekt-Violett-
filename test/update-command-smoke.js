@@ -1,7 +1,7 @@
 'use strict';
 
 const assert = require('assert');
-const { commands } = require('../src/commands');
+const { commands } = require('../commands');
 
 const command = commands.get('update');
 assert.ok(command, 'update command is registered');

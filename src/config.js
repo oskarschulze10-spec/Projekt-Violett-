@@ -39,6 +39,19 @@ function loadConfig(environment = process.env) {
     authDirectory: path.resolve(environment.AUTH_DIRECTORY || 'auth/bot-account'),
     dataFile: path.resolve(environment.DATA_FILE || 'data/bot-data.json'),
     logLevel: environment.LOG_LEVEL || 'info',
+    sessionId: environment.VIOLETTE_SESSION_ID || '',
+    sessionName: environment.VIOLETTE_SESSION_NAME || '',
+    designId: environment.VIOLETTE_DESIGN_ID || '',
+    designName: environment.VIOLETTE_DESIGN_NAME || '',
+    season: environment.VIOLETTE_SEASON || '',
+    tagline: environment.VIOLETTE_TAGLINE || '',
+    replyStyle: environment.VIOLETTE_REPLY_STYLE === ''
+      || environment.VIOLETTE_REPLY_STYLE === undefined
+      ? undefined
+      : Number(environment.VIOLETTE_REPLY_STYLE),
+    menuImagePath: environment.VIOLETTE_MENU_IMAGE_PATH
+      ? path.resolve(environment.VIOLETTE_MENU_IMAGE_PATH)
+      : undefined,
   };
 }
 

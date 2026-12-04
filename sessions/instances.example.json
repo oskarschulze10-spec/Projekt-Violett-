@@ -1,0 +1,24 @@
+{
+  "instances": [
+    {
+      "id": "violette-01",
+      "name": "Violette 01",
+      "botNumberEnv": "BOT_NUMBER_1",
+      "ownerNumberEnv": "OWNER_NUMBER_1",
+      "ownerNumbersEnv": "OWNER_NUMBERS_1",
+      "authDirectory": "auth/violette-01",
+      "dataFile": "data/violette-01.json",
+      "designId": "season-002"
+    },
+    {
+      "id": "violette-02",
+      "name": "Violette 02",
+      "botNumberEnv": "BOT_NUMBER_2",
+      "ownerNumberEnv": "OWNER_NUMBER_2",
+      "ownerNumbersEnv": "OWNER_NUMBERS_2",
+      "authDirectory": "auth/violette-02",
+      "dataFile": "data/violette-02.json",
+      "designId": "season-003"
+    }
+  ]
+}

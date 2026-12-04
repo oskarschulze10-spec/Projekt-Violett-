@@ -77,15 +77,15 @@ module.exports = (runtime) => {
   {
     order: 85328,
     register() {
-      register(['coinflip', 'cf'], 'Bitcoin bei Kopf/Zahl setzen', async (ctx) => {
+      register(['coinflip', 'cf'], 'SES bei Kopf/Zahl setzen', async (ctx) => {
         const amount = parseAmount(ctx.args[0]);
         if (!amount) return ctx.reply(`Nutzung: ${commandPrefix(ctx)}coinflip <Betrag>`);
         const account = user(ctx);
-        if (account.bitcoin < amount) return ctx.reply('Du hast nicht genug Bitcoin.');
+        if (account.bitcoin < amount) return ctx.reply('Du hast nicht genug SES.');
         const won = crypto.randomInt(0, 100) < 50 + Math.min((account.luck || 0) + (isVip(account) ? 10 : 0), 20);
         account.bitcoin += won ? amount : -amount;
         ctx.saveData();
-        await ctx.reply(`${won ? '🪙 Kopf! Gewinn' : '🪙 Zahl! Verlust'}: ${amount} Bitcoin.\nKontostand: ${account.bitcoin}`);
+        await ctx.reply(`${won ? '🪙 Kopf! Gewinn' : '🪙 Zahl! Verlust'}: ${amount} SES.\nKontostand: ${account.bitcoin} SES`);
       });
     },
   },
@@ -96,14 +96,14 @@ module.exports = (runtime) => {
         const amount = parseAmount(ctx.args[0]);
         if (!amount) return ctx.reply(`Nutzung: ${commandPrefix(ctx)}slots <Betrag>`);
         const account = user(ctx);
-        if (account.bitcoin < amount) return ctx.reply('Du hast nicht genug Bitcoin.');
+        if (account.bitcoin < amount) return ctx.reply('Du hast nicht genug SES.');
         const symbols = ['🍒', '🍋', '🔔', '💎', '7️⃣'];
         const result = Array.from({ length: 3 }, () => symbols[crypto.randomInt(symbols.length)]);
         const luck = Math.min((account.luck || 0) + (isVip(account) ? 10 : 0), 20);
         const win = result.every((symbol) => symbol === result[0]) ? amount * 5 : result[0] === result[1] || result[1] === result[2] || crypto.randomInt(0, 100) < luck ? amount : 0;
         account.bitcoin += win - amount;
         ctx.saveData();
-        await ctx.reply(`${result.join(' | ')}\n${win ? `🎉 Gewinn: ${win}` : 'Leider verloren.'} Bitcoin\nKontostand: ${account.bitcoin}`);
+        await ctx.reply(`${result.join(' | ')}\n${win ? `🎉 Gewinn: ${win}` : 'Leider verloren.'} SES\nKontostand: ${account.bitcoin} SES`);
       });
     },
   },
@@ -118,7 +118,7 @@ module.exports = (runtime) => {
         const won = roll >= 5;
         account.bitcoin += won ? amount : -amount;
         ctx.saveData();
-        await ctx.reply(`🎲 Du würfelst eine ${roll}.\n${won ? `Gewonnen: ${amount}` : `Verloren: ${amount}`} Bitcoin\nKontostand: ${account.bitcoin}`);
+        await ctx.reply(`🎲 Du würfelst eine ${roll}.\n${won ? `Gewonnen: ${amount}` : `Verloren: ${amount}`} SES\nKontostand: ${account.bitcoin} SES`);
       });
     },
   },
@@ -137,7 +137,7 @@ module.exports = (runtime) => {
         const won = choice === color || (choice === 'gruen' && color === 'grün');
         account.bitcoin += won ? amount * 2 : -amount;
         ctx.saveData();
-        await ctx.reply(`🎡 Roulette: ${roll} (${color})\n${won ? `Gewinn: ${amount * 2}` : `Verlust: ${amount}`} Bitcoin\nKontostand: ${account.bitcoin}`);
+        await ctx.reply(`🎡 Roulette: ${roll} (${color})\n${won ? `Gewinn: ${amount * 2}` : `Verlust: ${amount}`} SES\nKontostand: ${account.bitcoin} SES`);
       });
     },
   },
@@ -156,7 +156,7 @@ module.exports = (runtime) => {
         const won = (choice.startsWith('hö') || choice.startsWith('hoe')) ? next > card : next < card;
         account.bitcoin += won ? amount : -amount;
         ctx.saveData();
-        await ctx.reply(`🃏 Karte: ${card}, nächste Karte: ${next}\n${won ? `Gewonnen: ${amount}` : `Verloren: ${amount}`} Bitcoin`);
+        await ctx.reply(`🃏 Karte: ${card}, nächste Karte: ${next}\n${won ? `Gewonnen: ${amount}` : `Verloren: ${amount}`} SES`);
       });
     },
   },
@@ -171,7 +171,7 @@ module.exports = (runtime) => {
         const won = total >= 19;
         account.bitcoin += won ? amount : -amount;
         ctx.saveData();
-        await ctx.reply(`🂡 Deine Hand: ${total}\n${won ? `Blackjack-Gewinn: ${amount}` : `Verlust: ${amount}`} Bitcoin`);
+        await ctx.reply(`🂡 Deine Hand: ${total}\n${won ? `Blackjack-Gewinn: ${amount}` : `Verlust: ${amount}`} SES`);
       });
     },
   },
@@ -186,7 +186,7 @@ module.exports = (runtime) => {
         const won = multiplier >= 1.5;
         account.bitcoin += won ? Math.floor(amount * (multiplier - 1)) : -amount;
         ctx.saveData();
-        await ctx.reply(`📈 Crash bei ${multiplier.toFixed(2)}x: ${won ? `Gewinn ${Math.floor(amount * (multiplier - 1))}` : `Verlust ${amount}`} Bitcoin.`);
+        await ctx.reply(`📈 Crash bei ${multiplier.toFixed(2)}x: ${won ? `Gewinn ${Math.floor(amount * (multiplier - 1))}` : `Verlust ${amount}`} SES.`);
       });
     },
   },
@@ -202,7 +202,7 @@ module.exports = (runtime) => {
         const won = player > banker;
         account.bitcoin += player === banker ? 0 : (won ? amount : -amount);
         ctx.saveData();
-        await ctx.reply(`🃏 Baccarat: Spieler ${player}, Bank ${banker}. ${player === banker ? 'Unentschieden.' : won ? `Gewonnen: ${amount}` : `Verloren: ${amount}`} Bitcoin.`);
+        await ctx.reply(`🃏 Baccarat: Spieler ${player}, Bank ${banker}. ${player === banker ? 'Unentschieden.' : won ? `Gewonnen: ${amount}` : `Verloren: ${amount}`} SES.`);
       });
     },
   },
@@ -216,7 +216,7 @@ module.exports = (runtime) => {
         const won = crypto.randomInt(0, 100) === 0;
         account.bitcoin += won ? amount * 50 : -amount;
         ctx.saveData();
-        await ctx.reply(`🎟️ Lotterie: ${won ? `Jackpot! +${amount * 50}` : `Leider verloren: ${amount}`} Bitcoin.`);
+        await ctx.reply(`🎟️ Lotterie: ${won ? `Jackpot! +${amount * 50}` : `Leider verloren: ${amount}`} SES.`);
       });
     },
   }

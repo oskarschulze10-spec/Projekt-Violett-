@@ -143,7 +143,7 @@ module.exports = (runtime) => {
       register(['profile'], 'Eigenes PV-Profil anzeigen', async (ctx) => {
         const account = user(ctx);
         const rank = getStaffRank(ctx);
-        await ctx.reply(`👤 ${account.displayName || 'Unregistriert'}\n🏷️ Rang: ${rank}\n₿ Bitcoin: ${account.bitcoin}\n⭐ VIP: ${isVip(account) ? 'aktiv' : 'inaktiv'}`);
+        await ctx.reply(`👤 ${account.displayName || 'Unregistriert'}\n🏷️ Rang: ${rank}\n🟣 SeelenSplitter (SES): ${account.bitcoin}\n⭐ VIP: ${isVip(account) ? 'aktiv' : 'inaktiv'}`);
       });
       register(['pb'], 'WhatsApp-Profilbild und öffentliche Profildaten einer Nummer anzeigen', async (ctx) => {
         const rawNumber = ctx.args.join('').replace(/[^\d]/g, '');
@@ -202,7 +202,7 @@ module.exports = (runtime) => {
     register() {
       register(['account'], 'Account-Übersicht anzeigen', async (ctx) => {
         const account = user(ctx);
-        await ctx.reply(`👤 ${account.displayName || 'Unregistriert'}\n🆔 ${displayUser(ctx, ctx.sender)}\n₿ Wallet: ${account.bitcoin} Bitcoin\n🏦 Bank: ${account.bankAccount ? `${account.bankAccount.balance} Bitcoin` : 'kein Konto'}\n🔞 18+: ${account.adultConfirmed ? 'aktiv' : 'inaktiv'}`);
+        await ctx.reply(`👤 ${account.displayName || 'Unregistriert'}\n🆔 ${displayUser(ctx, ctx.sender)}\n🟣 Wallet: ${account.bitcoin} SES\n🏦 Bank: ${account.bankAccount ? `${account.bankAccount.balance} SES` : 'kein Konto'}\n🔞 18+: ${account.adultConfirmed ? 'aktiv' : 'inaktiv'}`);
       });
     },
   },
@@ -247,7 +247,7 @@ module.exports = (runtime) => {
         await ctx.reply(`╭━━━ 💜 YOUR VIOLETTE CARD ━━━╮\n`
           + `│ Name: ${account.displayName || 'Unregistriert'}\n`
           + `│ Rang: ${rank}\n`
-          + `│ Bitcoin: ${account.bitcoin}\n`
+          + `│ SES: ${account.bitcoin}\n`
           + `│ Registriert: ${registeredAt}\n`
           + `│ VIP: ${vipActive ? `Ja (${vipDays} Tage)` : 'Nein'}\n`
           + `│ LID (JID): ${lid}\n`

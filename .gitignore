@@ -1,4 +1,5 @@
 .env
+/sessions/instances.json
 auth/
 data/
 node_modules/
