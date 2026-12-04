@@ -1,5 +1,7 @@
 'use strict';
 
+const { isCrashWin, multiplierCentsFromRoll } = require('./crash');
+
 module.exports = (runtime) => {
   const {
     areJidsSameUser,
@@ -182,8 +184,9 @@ module.exports = (runtime) => {
         const amount = parseAmount(ctx.args[0]);
         const { account, error } = casinoBet(ctx, amount);
         if (error) return ctx.reply(error);
-        const multiplier = Math.max(1, Math.floor((1 + crypto.randomInt(0, 400) / 100) * 100) / 100);
-        const won = multiplier >= 1.5;
+        const multiplierCents = multiplierCentsFromRoll(crypto.randomInt(0, 400));
+        const multiplier = multiplierCents / 100;
+        const won = isCrashWin(multiplierCents);
         account.bitcoin += won ? Math.floor(amount * (multiplier - 1)) : -amount;
         ctx.saveData();
         await ctx.reply(`📈 Crash bei ${multiplier.toFixed(2)}x: ${won ? `Gewinn ${Math.floor(amount * (multiplier - 1))}` : `Verlust ${amount}`} SES.`);

@@ -59,7 +59,7 @@ an den Handlern und deren Validierung ausgerichtet.
 | `#roulette <rot\|schwarz\|grün> <Betrag>` | Roulette spielen | — | Farbe und Einsatzbetrag angeben; `gruen` wird ebenfalls akzeptiert. |
 | `#highlow <höher\|niedriger> <Betrag>` | High-Low-Casino spielen | — | Wahl und Einsatzbetrag angeben; `hoeher` wird ebenfalls akzeptiert. |
 | `#blackjack <Betrag>` | Blackjack spielen | — | Einsatzbetrag angeben. |
-| `#crash <Betrag>` | Crash-Multiplikator spielen | — | Einsatzbetrag angeben. |
+| `#crash <Betrag>` | Crash-Multiplikator spielen | — | Einsatzbetrag angeben. Multiplikator liegt zwischen 1,00x und 4,99x; ab 3,00x gewinnst du (50% der möglichen Werte). |
 | `#baccarat <Betrag>` | Baccarat spielen | — | Einsatzbetrag angeben. |
 | `#lottery <Betrag>` | Lotterie spielen | — | Einsatzbetrag angeben. |
 | `#invite <internationale Nummer>` | Nutzer direkt hinzufügen oder per Gruppenlink einladen (Owner/Mods) | — | In einer Gruppe eine Telefonnummer mit Ländervorwahl angeben. Wenn direktes Hinzufügen fehlschlägt, wird ein Gruppenlink gesendet. |

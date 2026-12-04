@@ -59,7 +59,9 @@ async function run() {
     Array.from({ length: MAX_LEVEL }, (_, index) => hourlyIncome(index + 1)),
     Array.from({ length: MAX_LEVEL }, (_, index) => (index + 1) * 100000),
   );
-  assert.strictEqual(upgradeCost(2), 250);
+  assert.strictEqual(upgradeCost(2), 50000);
+  assert.strictEqual(upgradeCost(3), 200000);
+  assert.strictEqual(upgradeCost(MAX_LEVEL), 4050000);
   assert.strictEqual(upgradeCost(MAX_LEVEL + 1), null);
   assert.strictEqual(normalizeVillage({ level: MAX_LEVEL + 4 }, start).level, MAX_LEVEL);
   assert.strictEqual(normalizeVillage(undefined, start).remainderIncome, 0);
@@ -168,11 +170,11 @@ async function run() {
     await commands.get('buy').handler(context('buy', ['goblindorf']));
     assert.strictEqual(store.data.users[sender].bitcoin, beforeVillagePurchase - 1000);
     assert.match(sent[sent.length - 1].message.text, /bereits ein Goblin-Dorf/);
-    store.data.users[sender].bitcoin = 5000;
+    store.data.users[sender].bitcoin = 200000;
     const beforeUpgrade = store.data.users[sender].bitcoin;
     await commands.get('goblindorf').handler(context('goblindorf', ['upgrade']));
     assert.strictEqual(store.data.users[sender].goblinVillage.level, 2);
-    assert.strictEqual(store.data.users[sender].bitcoin, beforeUpgrade - 250);
+    assert.strictEqual(store.data.users[sender].bitcoin, beforeUpgrade - 50000);
     store.data.users[sender].goblinVillage.level = MAX_LEVEL;
     const beforeMaxUpgrade = store.data.users[sender].bitcoin;
     await commands.get('goblindorf').handler(context('goblindorf', ['upgrade']));

@@ -25,7 +25,7 @@ function hourlyIncome(level) {
 
 function upgradeCost(nextLevel) {
   if (!Number.isInteger(nextLevel) || nextLevel < 2 || nextLevel > MAX_LEVEL) return null;
-  return (nextLevel - 1) * 250;
+  return 50000 * (nextLevel - 1) ** 2;
 }
 
 function collectIncome(village, now = Date.now()) {
